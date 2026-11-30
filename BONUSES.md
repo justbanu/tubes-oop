@@ -31,7 +31,11 @@ GUI dibuka dengan `IntroScreen`: layar hitam memudar menuju `intro-background.pn
 ditambah lapisan gelap dan pusat yang lebih gelap agar siluet tetap samar. `intro-button.png` muncul
 dari detik 0,9 hingga 1,5 dengan teks Java `Mulai Permainan`. Hover/fokus memberi underline/penanda;
 pressed menggeser papan dan teks sedikit ke bawah. Tombol baru aktif setelah fade selesai.
-Klik, Spasi pada tombol terfokus, atau Enter membuka menu lama, tanpa memulai engine/gameplay.
+Logo Nangor Blast ditampilkan di atas tombol Mulai, dengan tombol Keluar di bawahnya. Kedua tombol
+memakai PNG, ukuran, font, warna, hover/fokus, pressed, serta timing fade yang sama.
+Klik Mulai atau Enter saat fokus awal membuka menu lama, tanpa memulai engine/gameplay.
+Tab berpindah antara Mulai dan Keluar; Enter/Spasi menjalankan tombol terfokus. Keluar menutup
+jendela melalui dispose, sehingga listener yang sudah ada menghentikan timer GUI.
 Intro memakai timer GUI yang sudah ada dan monotonic clock; tidak membuat thread/timer tambahan.
 Setelah membuka menu, intro tidak diulang saat kembali dari permainan. Binding Enter berada pada
 panel intro sehingga tidak aktif setelah panel disembunyikan; tidak ada default button yang bocor ke menu.

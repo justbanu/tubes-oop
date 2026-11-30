@@ -102,6 +102,14 @@ public final class GuiSmokeTest {
                 check(engine().state() == GameState.PLAYING, "restart after campaign win");
                 click(window, "Menu"); click(window, "Keluar"); check(!window.isDisplayable(), "exit button");
             });
+            edt(() -> {
+                window = new GameWindow(map, 17); window.setVisible(true);
+                IntroScreen intro = (IntroScreen) field("intro"); long now = System.nanoTime();
+                intro.advance(now); intro.advance(now + 2_000_000_000L);
+                check(engine() == null, "exit intro does not create engine");
+                click(window, "Keluar"); check(!window.isDisplayable(), "intro exit closes window");
+            });
+            edt(() -> check(!((javax.swing.Timer) field("timer")).isRunning(), "intro exit stops GUI timer"));
             System.out.println("GuiSmokeTest: PASS timed intro > native Enter > menu, help/editor/load/save/error/undo/apply, co-op and single-player, simultaneous key callbacks, shields/bombs, pause/restart/timeout/campaign WIN/menu/exit; screenshots in build/gui");
         } finally {
             edt(() -> { for (Window current : Window.getWindows()) current.dispose(); });

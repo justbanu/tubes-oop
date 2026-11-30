@@ -38,6 +38,8 @@ tidak diulang ketika kembali ke menu dari game. Teks tombol dibuat Java di atas 
 Tombol intro memakai font lokal `assets/font/PixelifySans-Regular.ttf` ukuran 28 pt dengan teks krem
 untuk papan kayu gelap. Font dan `OFL.txt` ikut dimasukkan ke JAR; pemain tidak perlu menginstal font
 atau terhubung ke Google Fonts. Ganti PNG/font lalu build dan restart untuk menerapkan perubahan.
+Logo Nangor Blast berada di atas tombol Mulai; tombol Keluar dengan style yang sama berada di bawahnya.
+Tab berpindah antar tombol; Enter menjalankan tombol yang terfokus. Keluar menutup jendela dan timer GUI.
 
 `make clean` membersihkan hasil build. `pom.xml` juga disediakan untuk impor IDE/Maven; jalur build dan pengujian yang telah diverifikasi adalah Makefile. `mvn package` bukan pengganti `make test`: suite pengujian ini memakai runner Java mandiri.
 

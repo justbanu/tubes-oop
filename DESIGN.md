@@ -26,7 +26,7 @@ PNG dipangkas/disesuaikan dalam memori tanpa mengubah sumber; tidak ada animasi 
 
 Intro yang diminta pengguna memakai ENERGY 1 / RHYTHM 1 / MOTION 2: fade tunggal 1,5 detik,
 bukan animasi berulang. Background kebun malam tetap gelap; radial darkening di pusat menjaga fokus
-pada satu tombol kayu. Teks krem diletakkan pada bagian tengah papan gelap yang opaque; bagian luar PNG
+pada susunan logo dan tombol kayu. Teks krem diletakkan pada bagian tengah papan gelap yang opaque; bagian luar PNG
 tetap transparan tanpa panel persegi. Hover/fokus ditandai underline dan penunjuk; pressed menggeser
 tombol dua pixel. Setelah klik/Enter, pengguna melihat menu yang sudah ada. Tidak ada redesign menu
 atau aset baru yang dihasilkan pada perubahan ini.
@@ -35,3 +35,7 @@ Papan intro diperbarui oleh pengguna menjadi kayu lebih gelap. Caption kini mema
 Regular 28 pt dari file lokal, tanpa bold sintetis, dengan warna krem #FFF4D7. Typeface pixel ini
 menyamakan karakter tulisan dengan ilustrasi pixel art. Kontras diukur pada area PNG di bawah teks;
 hover/fokus mengikuti warna caption. Font UI menu/game lainnya tetap mempertahankan setelan sebelumnya.
+
+Intro menampilkan logo.png di atas Mulai Permainan, lalu Keluar di bawahnya. Susunan vertikal
+dipusatkan sebagai satu kelompok dengan jarak 20 px dari logo ke Mulai dan 8 px antar tombol.
+Kedua tombol berbagi renderer papan, font, ukuran, dan states yang sama; fokus awal tetap pada Mulai.

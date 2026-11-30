@@ -13,18 +13,27 @@ public final class IntroScreenTest {
     public static void main(String[] args) throws Exception {
         GameAssets.preload(); Files.createDirectories(Path.of("build/gui"));
         SwingUtilities.invokeAndWait(() -> {
-            AtomicInteger clicks = new AtomicInteger(); IntroScreen intro = new IntroScreen(clicks::incrementAndGet);
+            AtomicInteger clicks = new AtomicInteger(), exits = new AtomicInteger();
+            IntroScreen intro = new IntroScreen(clicks::incrementAndGet, exits::incrementAndGet);
             intro.setSize(1100, 792); intro.advance(0); intro.doLayout();
             BufferedImage black = render(intro, "intro-black");
             check(black.getRGB(550, 100) == Color.BLACK.getRGB(), "starts black");
             check(!intro.button().isEnabled() && !intro.button().isVisible(), "button initially hidden and disabled");
             intro.button().doClick(); check(clicks.get() == 0, "early click ignored");
+            intro.exitButton().doClick(); check(exits.get() == 0, "early exit ignored");
             intro.advance(600_000_000L); intro.doLayout(); BufferedImage halfway = render(intro, "intro-halfway");
             check(!intro.button().isEnabled(), "fade does not enable button early");
             intro.advance(1_000_000_000L); intro.doLayout();
             check(intro.button().isVisible() && !intro.button().isEnabled(), "button fades in before activation");
             intro.advance(1_500_000_000L); intro.doLayout(); BufferedImage ready = render(intro, "intro-ready");
             check(intro.button().isEnabled(), "button enabled at 1.5 seconds");
+            check(intro.exitButton().isEnabled(), "exit enabled with start");
+            var logo = (javax.swing.JLabel) intro.getComponent(0);
+            check(logo.getIcon() != null && logo.getAccessibleContext().getAccessibleName().equals("Nangor Blast"), "logo PNG displayed");
+            check(logo.getY() + logo.getHeight() <= intro.button().getY(), "logo above start");
+            check(intro.button().getY() + intro.button().getHeight() < intro.exitButton().getY(), "exit below start");
+            check(intro.exitButton().getFont().equals(intro.button().getFont())
+                    && intro.exitButton().getPreferredSize().equals(intro.button().getPreferredSize()), "matching wooden button style");
             int middle = halfway.getRGB(550, 100) & 0x00FFFFFF, end = ready.getRGB(550, 100) & 0x00FFFFFF;
             check(middle > 0 && end > middle, "background progressively revealed");
             check(new Color(ready.getRGB(550, 100)).getGreen() < 100, "garden stays dark after fade");
@@ -46,6 +55,10 @@ public final class IntroScreenTest {
             intro.setSize(1600, 850); intro.doLayout(); render(intro, "intro-wide");
             intro.button().getModel().setRollover(true); render(intro, "intro-hover");
             intro.button().doClick(); check(clicks.get() == 1, "mouse click invokes continue");
+            check(exits.get() == 0, "start does not exit");
+            IntroScreen exitIntro = new IntroScreen(clicks::incrementAndGet, exits::incrementAndGet);
+            exitIntro.advance(0); exitIntro.advance(1_500_000_000L); exitIntro.exitButton().doClick();
+            check(exits.get() == 1 && clicks.get() == 1, "exit invokes close without starting game");
         });
         System.out.println("IntroScreenTest: PASS black start, timed background/button fades, no early input, persistent darkness, click, resize, PNG render");
     }

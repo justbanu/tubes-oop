@@ -12,19 +12,40 @@ import javax.swing.JButton;
 import javax.swing.JPanel;
 import javax.swing.AbstractAction;
 import javax.swing.KeyStroke;
+import javax.swing.JLabel;
+import java.awt.GridBagConstraints;
+import java.awt.Insets;
 
 @SuppressWarnings("serial")
 final class IntroScreen extends JPanel {
     private static final long BACKGROUND_FADE = 1_200_000_000L, BUTTON_DELAY = 900_000_000L, BUTTON_FADE = 600_000_000L;
     private final JButton start;
+    private final JButton exit;
     private boolean started;
     private long startedAt;
     private float backgroundAlpha, buttonAlpha;
 
-    IntroScreen(Runnable continueToMenu) {
+    IntroScreen(Runnable continueToMenu, Runnable closeWindow) {
         super(new GridBagLayout()); setBackground(Color.BLACK);
         getAccessibleContext().setAccessibleName("Pembuka Green Garden");
-        start = new JButton("Mulai Permainan") {
+        JLabel logo = new JLabel(GameAssets.icon("logo", 440, 176));
+        logo.getAccessibleContext().setAccessibleName("Nangor Blast");
+        start = woodenButton("Mulai Permainan", continueToMenu);
+        exit = woodenButton("Keluar", closeWindow);
+        GridBagConstraints layout = new GridBagConstraints(); layout.gridx = 0; layout.gridy = 0;
+        layout.insets = new Insets(0, 0, 20, 0); add(logo, layout);
+        layout.gridy = 1; layout.insets = new Insets(0, 0, 8, 0); add(start, layout);
+        layout.gridy = 2; layout.insets = new Insets(0, 0, 0, 0); add(exit, layout);
+        getInputMap(WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke("ENTER"), "continue");
+        getActionMap().put("continue", new AbstractAction() {
+            @Override public void actionPerformed(java.awt.event.ActionEvent event) {
+                if (exit.hasFocus()) exit.doClick(); else start.doClick();
+            }
+        });
+    }
+
+    private JButton woodenButton(String text, Runnable action) {
+        JButton button = new JButton(text) {
             @Override protected void paintComponent(Graphics graphics) {
                 Graphics2D g = (Graphics2D) graphics.create();
                 try {
@@ -41,23 +62,20 @@ final class IntroScreen extends JPanel {
                 } finally { g.dispose(); }
             }
         };
-        start.setFont(GameAssets.font(28f)); start.setForeground(new Color(0xFFF4D7));
-        start.setPreferredSize(new Dimension(440, 100));
-        start.setOpaque(false); start.setContentAreaFilled(false); start.setBorder(BorderFactory.createEmptyBorder());
-        start.setFocusPainted(false); start.setRolloverEnabled(true);
-        start.setCursor(java.awt.Cursor.getPredefinedCursor(java.awt.Cursor.HAND_CURSOR));
-        start.setEnabled(false); start.setVisible(false);
-        start.addActionListener(event -> {
-            if (start.isEnabled()) { start.setEnabled(false); continueToMenu.run(); }
+        button.setFont(GameAssets.font(28f)); button.setForeground(new Color(0xFFF4D7));
+        button.setPreferredSize(new Dimension(440, 100));
+        button.setOpaque(false); button.setContentAreaFilled(false); button.setBorder(BorderFactory.createEmptyBorder());
+        button.setFocusPainted(false); button.setRolloverEnabled(true);
+        button.setCursor(java.awt.Cursor.getPredefinedCursor(java.awt.Cursor.HAND_CURSOR));
+        button.setEnabled(false); button.setVisible(false);
+        button.addActionListener(event -> {
+            if (button.isEnabled()) { start.setEnabled(false); exit.setEnabled(false); action.run(); }
         });
-        getInputMap(WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke("ENTER"), "continue");
-        getActionMap().put("continue", new AbstractAction() {
-            @Override public void actionPerformed(java.awt.event.ActionEvent event) { start.doClick(); }
-        });
-        add(start);
+        return button;
     }
 
     JButton button() { return start; }
+    JButton exitButton() { return exit; }
 
     void advance(long now) {
         if (start.isEnabled()) return;
@@ -66,7 +84,8 @@ final class IntroScreen extends JPanel {
         backgroundAlpha = Math.min(1f, elapsed / (float) BACKGROUND_FADE);
         buttonAlpha = Math.max(0f, Math.min(1f, (elapsed - BUTTON_DELAY) / (float) BUTTON_FADE));
         start.setVisible(buttonAlpha > 0);
-        if (buttonAlpha >= 1) { start.setEnabled(true); start.requestFocusInWindow(); }
+        exit.setVisible(buttonAlpha > 0);
+        if (buttonAlpha >= 1) { start.setEnabled(true); exit.setEnabled(true); start.requestFocusInWindow(); }
         revalidate(); repaint();
     }
 
