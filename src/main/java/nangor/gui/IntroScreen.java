@@ -3,7 +3,6 @@ package nangor.gui;
 import java.awt.AlphaComposite;
 import java.awt.Color;
 import java.awt.Dimension;
-import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.GridBagLayout;
@@ -31,7 +30,7 @@ final class IntroScreen extends JPanel {
                 try {
                     int offset = getModel().isPressed() ? 2 : 0;
                     GameAssets.draw(g, "intro-button", 0, offset, getWidth(), getHeight() - 4);
-                    g.setFont(getFont()); g.setColor(new Color(0x201509));
+                    g.setFont(getFont()); g.setColor(getForeground());
                     int width = g.getFontMetrics().stringWidth(getText());
                     int x = (getWidth() - width) / 2, y = (getHeight() + g.getFontMetrics().getAscent() - g.getFontMetrics().getDescent()) / 2 + offset;
                     g.drawString(getText(), x, y);
@@ -42,7 +41,7 @@ final class IntroScreen extends JPanel {
                 } finally { g.dispose(); }
             }
         };
-        start.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 23));
+        start.setFont(GameAssets.font(28f)); start.setForeground(new Color(0xFFF4D7));
         start.setPreferredSize(new Dimension(440, 100));
         start.setOpaque(false); start.setContentAreaFilled(false); start.setBorder(BorderFactory.createEmptyBorder());
         start.setFocusPainted(false); start.setRolloverEnabled(true);

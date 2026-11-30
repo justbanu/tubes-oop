@@ -2,13 +2,13 @@ JAVA ?= java
 JAVAC ?= javac
 SOURCES := $(shell find src/main/java -name '*.java')
 TESTS := $(shell find src/test/java -name '*.java')
-ASSETS := $(wildcard assets/*.png)
+ASSETS := $(wildcard assets/*.png assets/font/*.ttf assets/font/*.otf assets/font/*.txt)
 
 .PHONY: all build run gui test gui-smoke integration smoke docs clean
 all: build
 build: build/nangor-blast.jar
 
-build/nangor-blast.jar: $(SOURCES) $(ASSETS) assets config/green-garden.map config/green-garden.properties
+build/nangor-blast.jar: $(SOURCES) $(ASSETS) assets assets/font config/green-garden.map config/green-garden.properties
 	mkdir -p build/classes
 	$(JAVAC) --release 17 -Xlint:all -Werror -d build/classes $(SOURCES)
 	jar --create --file $@ --main-class nangor.Main -C build/classes . -C . config $(foreach asset,$(ASSETS),-C . $(asset))

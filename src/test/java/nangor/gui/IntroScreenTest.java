@@ -29,13 +29,17 @@ public final class IntroScreenTest {
             check(middle > 0 && end > middle, "background progressively revealed");
             check(new Color(ready.getRGB(550, 100)).getGreen() < 100, "garden stays dark after fade");
             check(intro.button().getText().equals("Mulai Permainan"), "Java button label");
+            check(intro.button().getFont().getFamily().equals("Pixelify Sans"), "bundled Pixelify Sans font used");
+            check(GameAssets.class.getResource("/assets/font/PixelifySans-Regular.ttf").toString().startsWith("jar:"), "font loaded from JAR");
+            check(GameAssets.class.getResource("/assets/font/OFL.txt") != null, "font license bundled");
+            check(intro.button().getFont().canDisplayUpTo(intro.button().getText()) == -1, "font covers entire label");
             BufferedImage board = new BufferedImage(440, 100, BufferedImage.TYPE_INT_ARGB);
             var graphics = board.createGraphics(); GameAssets.draw(graphics, "intro-button", 0, 0, 440, 96); graphics.dispose();
             var metrics = intro.button().getFontMetrics(intro.button().getFont());
             int textWidth = metrics.stringWidth(intro.button().getText()), baseline = (100 + metrics.getAscent() - metrics.getDescent()) / 2;
             for (int y = baseline - metrics.getAscent(); y <= baseline; y++)
                 for (int x = (440 - textWidth) / 2; x < (440 + textWidth) / 2; x++)
-                    check(GuiRenderTest.contrast(new Color(0x201509), new Color(board.getRGB(x, y))) >= 4.5,
+                    check(GuiRenderTest.contrast(intro.button().getForeground(), new Color(board.getRGB(x, y))) >= 4.5,
                             "button label contrast over PNG");
             intro.setSize(820, 732); intro.doLayout(); render(intro, "intro-minimum");
             check(intro.button().getX() >= 0 && intro.button().getX() + intro.button().getWidth() <= intro.getWidth(), "button fits minimum window");

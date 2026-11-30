@@ -1,6 +1,8 @@
 package nangor.gui;
 
 import java.awt.Graphics2D;
+import java.awt.Font;
+import java.awt.FontFormatException;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
@@ -19,11 +21,25 @@ public final class GameAssets {
             "intro-background", "intro-button");
     private static final Map<String, BufferedImage> IMAGES = new HashMap<>();
     private static final Map<String, ImageIcon> ICONS = new HashMap<>();
+    private static Font pixelFont;
     private GameAssets() { }
 
     public static void preload() throws IOException {
-        try { for (String name : NAMES) image(name); }
+        try { for (String name : NAMES) image(name); font(28f); }
         catch (UncheckedIOException e) { throw e.getCause(); }
+    }
+
+    static synchronized Font font(float size) {
+        if (pixelFont == null) {
+            String path = "/assets/font/PixelifySans-Regular.ttf";
+            try (var stream = GameAssets.class.getResourceAsStream(path)) {
+                if (stream == null) throw new IOException("Font tidak ditemukan: " + path);
+                pixelFont = Font.createFont(Font.TRUETYPE_FONT, stream);
+            } catch (IOException | FontFormatException e) {
+                throw new UncheckedIOException(new IOException("Gagal memuat font " + path + ": " + e.getMessage(), e));
+            }
+        }
+        return pixelFont.deriveFont(size);
     }
 
     static synchronized BufferedImage image(String name) {

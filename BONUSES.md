@@ -36,6 +36,15 @@ Intro memakai timer GUI yang sudah ada dan monotonic clock; tidak membuat thread
 Setelah membuka menu, intro tidak diulang saat kembali dari permainan. Binding Enter berada pada
 panel intro sehingga tidak aktif setelah panel disembunyikan; tidak ada default button yang bocor ke menu.
 
+Tombol intro menggunakan Pixelify Sans Regular lokal pada `assets/font/PixelifySans-Regular.ttf`,
+ukuran 28 pt dengan warna krem #FFF4D7. Font dimuat sekali melalui `Font.createFont`, lalu dipakai
+langsung tanpa registrasi atau instalasi font OS. Kesalahan file font dilaporkan saat preload GUI.
+Makefile dan Maven menyertakan TTF/OTF serta teks lisensi di `assets/font` ke resource JAR.
+`assets/font/OFL.txt` disalin dari repositori resmi Google Fonts:
+https://raw.githubusercontent.com/google/fonts/main/ofl/pixelifysans/OFL.txt
+IntroScreenTest memeriksa family font yang benar, cakupan karakter tulisan, resource font/lisensi
+di JAR, dan kontras teks pada area papan PNG baru yang lebih gelap.
+
 ## Kontrol GUI
 
 | Aksi | Pemain 1 | Pemain 2 |

@@ -35,6 +35,9 @@ Saat GUI dibuka, layar dimulai hitam lalu menampilkan siluet kebun yang tetap ge
 Background fade selama 1,2 detik; tombol kayu muncul mulai detik 0,9 dan siap pada detik 1,5.
 Klik `Mulai Permainan` atau tekan Enter untuk masuk ke menu. Intro tidak memulai gameplay dan
 tidak diulang ketika kembali ke menu dari game. Teks tombol dibuat Java di atas PNG transparan.
+Tombol intro memakai font lokal `assets/font/PixelifySans-Regular.ttf` ukuran 28 pt dengan teks krem
+untuk papan kayu gelap. Font dan `OFL.txt` ikut dimasukkan ke JAR; pemain tidak perlu menginstal font
+atau terhubung ke Google Fonts. Ganti PNG/font lalu build dan restart untuk menerapkan perubahan.
 
 `make clean` membersihkan hasil build. `pom.xml` juga disediakan untuk impor IDE/Maven; jalur build dan pengujian yang telah diverifikasi adalah Makefile. `mvn package` bukan pengganti `make test`: suite pengujian ini memakai runner Java mandiri.
 
