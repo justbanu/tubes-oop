@@ -22,13 +22,13 @@ public final class GuiRenderTest {
     public static void main(String[] args) throws Exception {
         MapDefinition map = MapDefinition.load(Path.of("config"));
         GameAssets.preload();
-        if (GameAssets.NAMES.size() != 25) throw new AssertionError("expected all 25 supplied PNGs");
+        if (GameAssets.NAMES.size() != 27) throw new AssertionError("expected all 27 supplied PNGs");
         for (String name : GameAssets.NAMES) {
             if (!GameAssets.class.getResource("/assets/" + name + ".png").toString().startsWith("jar:"))
                 throw new AssertionError("asset must load from packaged JAR: " + name);
             BufferedImage image = GameAssets.image(name);
             if (image.getWidth() <= 0 || image.getHeight() <= 0) throw new AssertionError("empty asset: " + name);
-            if (!name.equals("logo") && !name.equals("menu-background") && Math.max(image.getWidth(), image.getHeight()) > 256)
+            if (!name.equals("logo") && !name.endsWith("-background") && !name.equals("intro-button") && Math.max(image.getWidth(), image.getHeight()) > 256)
                 throw new AssertionError("unbounded sprite cache: " + name);
             if (image != GameAssets.image(name)) throw new AssertionError("asset not cached: " + name);
         }
@@ -63,7 +63,7 @@ public final class GuiRenderTest {
             effects(engine.snapshot());
             gallery();
         });
-        System.out.println("GuiRenderTest: PASS 25 PNGs from JAR, bounded cache, crop/scale, co-op render at 3 sizes, explosion orientation, shield/effect layers and measured UI contrast");
+        System.out.println("GuiRenderTest: PASS 27 PNGs from JAR, bounded cache, crop/scale, co-op render at 3 sizes, explosion orientation, shield/effect layers and measured UI contrast");
     }
     private static void effects(GameSnapshot base) {
         Set<Position> flames = Set.of(new Position(3, 3), new Position(2, 3), new Position(4, 3), new Position(3, 2), new Position(3, 4));
@@ -84,7 +84,7 @@ public final class GuiRenderTest {
         Graphics2D g = image.createGraphics(); renderer.paint(g); g.dispose(); save(image, "effects");
     }
     private static void gallery() {
-        BufferedImage image = new BufferedImage(800, 5 * 150, BufferedImage.TYPE_INT_RGB);
+        BufferedImage image = new BufferedImage(800, ((GameAssets.NAMES.size() + 4) / 5) * 150, BufferedImage.TYPE_INT_RGB);
         Graphics2D g = image.createGraphics();
         try {
             g.setColor(GameTheme.PAPER); g.fillRect(0, 0, image.getWidth(), image.getHeight());
@@ -100,7 +100,7 @@ public final class GuiRenderTest {
         try { ImageIO.write(image, "png", Path.of("build/gui/" + name + ".png").toFile()); }
         catch (java.io.IOException e) { throw new java.io.UncheckedIOException(e); }
     }
-    private static double contrast(Color a, Color b) {
+    static double contrast(Color a, Color b) {
         double first = luminance(a), second = luminance(b);
         return (Math.max(first, second) + 0.05) / (Math.min(first, second) + 0.05);
     }

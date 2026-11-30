@@ -8,7 +8,7 @@ Arena menjadi fokus. HUD dan kontrol berada di atas/bawah agar kedua pemain dapa
 menutupi jalur. Layout mengikuti rasio 14:10 dan mengecil saat jendela diubah ukurannya.
 Menu dan footer memakai alur kiri ke kanan dengan whitespace sebagai pemisah keputusan.
 
-Identitas berasal dari 25 PNG buatan pengguna di assets/: taman berumput, batu berlumut, peti kayu,
+Identitas berasal dari 27 PNG buatan pengguna di assets/: taman berumput, batu berlumut, peti kayu,
 penjelajah chibi, jamur enemy, naga Draco, dan efek pixel art. Menu memakai background gerbang kebun
 serta logo pengguna. Background diisi dengan rasio terjaga dan diikat ke sisi kanan agar Draco tetap terlihat.
 Logo dan panel kontrol ditempatkan di kiri agar tidak menutupi naga pada background.
@@ -23,3 +23,10 @@ warna taman serta indikator fokus, hover, pressed, disabled. Dialog dan checkbox
 perilaku native. Motif tile taman dan reinforced block dipakai ulang pada permainan dan editor.
 Semua gambar berasal dari PNG yang disediakan pengguna; tidak ada aset baru yang dihasilkan.
 PNG dipangkas/disesuaikan dalam memori tanpa mengubah sumber; tidak ada animasi dekoratif tambahan.
+
+Intro yang diminta pengguna memakai ENERGY 1 / RHYTHM 1 / MOTION 2: fade tunggal 1,5 detik,
+bukan animasi berulang. Background kebun malam tetap gelap; radial darkening di pusat menjaga fokus
+pada satu tombol kayu. Teks gelap diletakkan pada bagian tengah papan yang opaque; bagian luar PNG
+tetap transparan tanpa panel persegi. Hover/fokus ditandai underline dan penunjuk; pressed menggeser
+tombol dua pixel. Setelah klik/Enter, pengguna melihat menu yang sudah ada. Tidak ada redesign menu
+atau aset baru yang dihasilkan pada perubahan ini.

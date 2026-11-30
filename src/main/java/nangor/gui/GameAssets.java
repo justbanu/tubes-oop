@@ -15,7 +15,8 @@ public final class GameAssets {
     static final List<String> NAMES = List.of("menu-background", "logo", "floor", "wall", "destructible", "reinforced",
             "player1", "player2", "enemy", "draco", "bomb-normal", "bomb-pumped", "bomb-remote", "exit",
             "explosion-center", "explosion-horizontal", "explosion-vertical", "warning", "attack", "shield",
-            "powerup-bomb", "powerup-fire", "powerup-speed", "powerup-remote", "powerup-heart");
+            "powerup-bomb", "powerup-fire", "powerup-speed", "powerup-remote", "powerup-heart",
+            "intro-background", "intro-button");
     private static final Map<String, BufferedImage> IMAGES = new HashMap<>();
     private static final Map<String, ImageIcon> ICONS = new HashMap<>();
     private GameAssets() { }
@@ -33,7 +34,7 @@ public final class GameAssets {
                 BufferedImage source = ImageIO.read(stream);
                 if (source == null) throw new IOException("PNG tidak valid: " + path);
                 if (source.getColorModel().hasAlpha()) source = trim(source);
-                int limit = key.equals("menu-background") ? 1920 : key.equals("logo") ? 1000 : 256;
+                int limit = key.endsWith("-background") ? 1920 : key.equals("logo") || key.equals("intro-button") ? 1000 : 256;
                 double scale = Math.min(1, limit / (double) Math.max(source.getWidth(), source.getHeight()));
                 return resize(source, Math.max(1, (int) (source.getWidth() * scale)), Math.max(1, (int) (source.getHeight() * scale)));
             } catch (IOException e) { throw new UncheckedIOException("Gagal memuat " + path + ": " + e.getMessage(), e); }

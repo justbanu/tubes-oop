@@ -39,6 +39,20 @@ public final class GuiSmokeTest {
         try {
             edt(() -> { window = new GameWindow(map, 17); window.setVisible(true); });
             edt(() -> {
+                check(engine() == null, "intro does not start gameplay");
+                check(((IntroScreen) field("intro")).isShowing(), "intro is the first card");
+            });
+            Thread.sleep(1700);
+            edt(() -> {
+                IntroScreen intro = (IntroScreen) field("intro");
+                check(intro.button().isEnabled(), "real timer completes intro"); capture(window, "intro-window");
+                Object binding = intro.getInputMap(JPanel.WHEN_IN_FOCUSED_WINDOW).get(KeyStroke.getKeyStroke("ENTER"));
+                check(binding != null, "intro Enter binding");
+                intro.getActionMap().get(binding).actionPerformed(new ActionEvent(intro, ActionEvent.ACTION_PERFORMED, binding.toString()));
+                check(!intro.isShowing() && engine() == null, "Enter opens menu without starting game");
+                check(window.getRootPane().getDefaultButton() == null, "no intro default button leaks into menu");
+            });
+            edt(() -> {
                 capture(window, "menu"); window.setSize(820, 760); window.validate(); capture(window, "menu-minimum");
                 window.setSize(980, 880); window.validate(); click(window, "Dua pemain (co-op)");
                 click(window, "Bomb Kick"); click(window, "Bomb Kick"); click(window, "Map asli");
@@ -88,7 +102,7 @@ public final class GuiSmokeTest {
                 check(engine().state() == GameState.PLAYING, "restart after campaign win");
                 click(window, "Menu"); click(window, "Keluar"); check(!window.isDisplayable(), "exit button");
             });
-            System.out.println("GuiSmokeTest: PASS native Swing menu/help/editor/load/save/error/undo/apply, co-op and single-player, simultaneous key callbacks, shields/bombs, pause/restart/timeout/campaign WIN/menu/exit; screenshots in build/gui");
+            System.out.println("GuiSmokeTest: PASS timed intro > native Enter > menu, help/editor/load/save/error/undo/apply, co-op and single-player, simultaneous key callbacks, shields/bombs, pause/restart/timeout/campaign WIN/menu/exit; screenshots in build/gui");
         } finally {
             edt(() -> { for (Window current : Window.getWindows()) current.dispose(); });
         }

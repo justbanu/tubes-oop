@@ -23,13 +23,18 @@ java -jar build/nangor-blast.jar --gui --map custom-garden.map
 
 JAR menyertakan konfigurasi bawaan. `--config DIR` memuat `green-garden.map` dan `green-garden.properties` dari direktori tersebut; file yang hilang/invalid menghasilkan pesan kesalahan dan exit code 1. Jangan mengubah susunan map yang dikumpulkan.
 
-GUI memakai 25 PNG dari `assets/`: background dan logo menu, sprite arena/karakter/bomb,
+GUI memakai 27 PNG dari `assets/`: dua aset intro, background dan logo menu, sprite arena/karakter/bomb,
 efek ledakan/serangan/shield, serta lima power-up. Map Maker dan legenda memakai aset yang sama.
 PNG ikut disertakan dalam JAR oleh Makefile dan konfigurasi resource Maven.
 Untuk mengganti desain, timpa PNG dengan nama yang sama, jalankan `make build`, lalu tutup dan buka
 kembali game. Aset dimuat dari JAR, bukan dari working directory saat runtime.
 Ruang transparan dipangkas dalam memori dan sprite disimpan pada ukuran maksimal 256 px;
 file PNG asli tidak diubah. Gambar yang hilang/rusak menghasilkan pesan kesalahan saat startup GUI.
+
+Saat GUI dibuka, layar dimulai hitam lalu menampilkan siluet kebun yang tetap gelap.
+Background fade selama 1,2 detik; tombol kayu muncul mulai detik 0,9 dan siap pada detik 1,5.
+Klik `Mulai Permainan` atau tekan Enter untuk masuk ke menu. Intro tidak memulai gameplay dan
+tidak diulang ketika kembali ke menu dari game. Teks tombol dibuat Java di atas PNG transparan.
 
 `make clean` membersihkan hasil build. `pom.xml` juga disediakan untuk impor IDE/Maven; jalur build dan pengujian yang telah diverifikasi adalah Makefile. `mvn package` bukan pengganti `make test`: suite pengujian ini memakai runner Java mandiri.
 

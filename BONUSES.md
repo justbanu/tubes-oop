@@ -14,10 +14,10 @@ Legenda grafis, label HUD, nama sel editor, dan petunjuk menjelaskan objek tanpa
 Semua perubahan engine terjadi pada Swing EDT; timer GUI menjalankan
 `pulse()` dan merender snapshot immutable. Kehilangan fokus atau membuka petunjuk menjeda permainan.
 
-`gui/GameAssets.java` memuat 25 gambar dari resource JAR. Background dan logo dipakai pada menu;
+`gui/GameAssets.java` memuat 27 gambar dari resource JAR. Background dan logo dipakai pada menu;
 arena, Map Maker, HUD, legenda, dan petunjuk menggunakan sprite yang sama.
 Gambar dengan alpha dipangkas ke batas konten dalam memori. Cache menyimpan sprite maksimal 256 px,
-logo maksimal 1000 px, dan background maksimal 1920 px. Skala pixel art menggunakan nearest-neighbor.
+logo/tombol intro maksimal 1000 px, dan background maksimal 1920 px. Skala pixel art menggunakan nearest-neighbor.
 PNG asli tidak ditimpa. Semua aset wajib tersedia; startup GUI melaporkan aset yang gagal dimuat.
 Makefile dan Maven mengemas hanya `assets/*.png`, sehingga metadata `.DS_Store` tidak ikut masuk JAR.
 
@@ -26,6 +26,15 @@ Bomb yang dipasang tetap digambar di bawah pemain; perisai dan nomor pemain bera
 Ledakan menggunakan gambar center/horizontal/vertical berdasarkan tile pusat dan hubungan antar-flame.
 Menu, toolbar, dan Map Maker memakai tombol bertema kebun yang tetap berupa JButton dengan focus,
 hover, pressed, disabled, serta kontrol keyboard. Mengganti gambar memerlukan build dan restart aplikasi.
+
+GUI dibuka dengan `IntroScreen`: layar hitam memudar menuju `intro-background.png` selama 1,2 detik,
+ditambah lapisan gelap dan pusat yang lebih gelap agar siluet tetap samar. `intro-button.png` muncul
+dari detik 0,9 hingga 1,5 dengan teks Java `Mulai Permainan`. Hover/fokus memberi underline/penanda;
+pressed menggeser papan dan teks sedikit ke bawah. Tombol baru aktif setelah fade selesai.
+Klik, Spasi pada tombol terfokus, atau Enter membuka menu lama, tanpa memulai engine/gameplay.
+Intro memakai timer GUI yang sudah ada dan monotonic clock; tidak membuat thread/timer tambahan.
+Setelah membuka menu, intro tidak diulang saat kembali dari permainan. Binding Enter berada pada
+panel intro sehingga tidak aktif setelah panel disembunyikan; tidak ada default button yang bocor ke menu.
 
 ## Kontrol GUI
 
@@ -119,8 +128,10 @@ Implementasi memakai clock simulasi yang sama pada `Player` dan command `SHIELD`
 ## Verifikasi
 
 - `make test`: RulesTest, IntegrationTest, TerminalRendererTest, CampaignTest, BonusTest, GuiRenderTest.
-- GuiRenderTest memverifikasi semua 25 PNG berasal dari JAR, cache, orientasi ledakan, efek/shield,
+- GuiRenderTest memverifikasi semua 27 PNG berasal dari JAR, cache, orientasi ledakan, efek/shield,
   kontras teks UI, serta render pada tiga ukuran. Fixture efek dan galeri aset ditulis ke `build/gui/`.
+- IntroScreenTest memakai waktu deterministik untuk memeriksa layar hitam, fade background/tombol,
+  penolakan klik awal, kontras teks pada PNG, klik menuju menu, dan resize pada tiga ukuran.
 - `make gui-smoke`: menjalankan tes di atas lalu membuka jendela native untuk menu, editor, dialog simpan/muat,
   invalid map, undo, apply, satu pemain/co-op, callback tombol bersamaan, pause/resume, restart, LOSE, WIN, menu, exit.
 - `make smoke`: keyboard terminal nyata melalui PTY dan pemulihan terminal.

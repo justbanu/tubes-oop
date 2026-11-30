@@ -43,6 +43,7 @@ public final class GameWindow extends JFrame {
     private GameEngine engine;
     private final CardLayout cards = new CardLayout();
     private final JPanel screens = new JPanel(cards);
+    private final IntroScreen intro;
     private final JPanel game = new JPanel(new BorderLayout(8, 8));
     private final SwingRenderer arena = new SwingRenderer();
     private final JCheckBox coop = new JCheckBox("Dua pemain (co-op)");
@@ -63,7 +64,8 @@ public final class GameWindow extends JFrame {
         if (!SwingUtilities.isEventDispatchThread()) throw new IllegalStateException("GUI harus dibuat pada EDT");
         this.original = map; this.map = map; this.seed = seed;
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
-        screens.add(menu(), "menu"); screens.add(game(), "game"); setContentPane(screens);
+        intro = new IntroScreen(() -> cards.show(screens, "menu"));
+        screens.add(intro, "intro"); screens.add(menu(), "menu"); screens.add(game(), "game"); setContentPane(screens);
         bindKeys();
         timer = new Timer(20, event -> frame()); timer.start();
         addWindowListener(new WindowAdapter() {
@@ -197,6 +199,7 @@ public final class GameWindow extends JFrame {
         update();
     }
     private void frame() {
+        if (intro.isShowing()) { intro.advance(System.nanoTime()); return; }
         if (engine == null || engine.state() == GameState.MENU) return;
         engine.pulse();
         if (engine.state() == GameState.PLAYING) {
