@@ -23,6 +23,14 @@ java -jar build/nangor-blast.jar --gui --map custom-garden.map
 
 JAR menyertakan konfigurasi bawaan. `--config DIR` memuat `green-garden.map` dan `green-garden.properties` dari direktori tersebut; file yang hilang/invalid menghasilkan pesan kesalahan dan exit code 1. Jangan mengubah susunan map yang dikumpulkan.
 
+GUI memakai 25 PNG dari `assets/`: background dan logo menu, sprite arena/karakter/bomb,
+efek ledakan/serangan/shield, serta lima power-up. Map Maker dan legenda memakai aset yang sama.
+PNG ikut disertakan dalam JAR oleh Makefile dan konfigurasi resource Maven.
+Untuk mengganti desain, timpa PNG dengan nama yang sama, jalankan `make build`, lalu tutup dan buka
+kembali game. Aset dimuat dari JAR, bukan dari working directory saat runtime.
+Ruang transparan dipangkas dalam memori dan sprite disimpan pada ukuran maksimal 256 px;
+file PNG asli tidak diubah. Gambar yang hilang/rusak menghasilkan pesan kesalahan saat startup GUI.
+
 `make clean` membersihkan hasil build. `pom.xml` juga disediakan untuk impor IDE/Maven; jalur build dan pengujian yang telah diverifikasi adalah Makefile. `mvn package` bukan pengganti `make test`: suite pengujian ini memakai runner Java mandiri.
 
 Terminal membaca tombol tanpa Enter dengan `stty -icanon -echo`. Pengaturan asli, kursor, dan layar dipulihkan ketika keluar normal, error, atau shutdown JVM. `--plain` tersedia untuk pipe/debug tanpa ANSI; mode itu tidak mengubah terminal ke input real-time. Pada Windows native gunakan WSL; adapter native Windows belum tersedia. Menahan tombol mengikuti auto-repeat keyboard sistem.
@@ -160,6 +168,7 @@ Folder awal tidak memiliki `.git`. Tidak ada commit, push, undangan asisten, pub
 - Pengujian campaign memakai satu seed yang direproduksi, bukan penelusuran seluruh kombinasi random atau uji kenyamanan oleh manusia.
 - Identitas, kontribusi nyata anggota, riwayat pengembangan kelompok, dokumentasi asistensi, dan repository/release pengumpulan belum tersedia.
 - GUI memerlukan desktop grafis dan Java dengan modul java.desktop; runtime tidak memakai dependency eksternal.
+- Sprite saat ini berupa gambar diam; animasi frame tidak disertakan pada PNG yang tersedia.
 - Map Maker memvalidasi keterjangkauan, bukan membuktikan kemenangan dalam 300 detik. Rute enemy dan arena Draco dibuat otomatis. Undo menyimpan 100 edit terakhir.
 - PDF buklet/diagram lokal yang dibuat sebelum branch bonus belum diregenerasi; dokumentasi bonus terbaru ada di BONUSES.md.
 - Uji co-op memakai clock/fixture dan callback GUI; kenyamanan dua pemain manusia serta keyboard ghosting belum diuji.

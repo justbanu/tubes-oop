@@ -106,7 +106,7 @@ public final class GuiSmokeTest {
             check(fixture.state() == GameState.WIN, "real campaign replay wins in GUI");
             check(fixture.snapshot().player().lives() == 3 && fixture.snapshot().score() == 3260, "campaign replay matches original result");
             setField("engine", fixture); tick();
-            check(find(window, JLabel.class, l -> l.getText().startsWith("WIN")).size() == 1, "WIN label");
+            check(find(window, JLabel.class, l -> l.getText() != null && l.getText().startsWith("WIN")).size() == 1, "WIN label");
         } catch (java.io.IOException e) { throw new java.io.UncheckedIOException(e); }
     }
     private static void editor() throws Exception {
@@ -118,7 +118,8 @@ public final class GuiSmokeTest {
             palette.setSelectedIndex(12);
             JButton tile = find(editor, JButton.class, b -> b.getAccessibleContext().getAccessibleName().startsWith("Kolom 4, baris 2:")).get(0);
             tile.doClick(); click(editor, "Urungkan");
-            check(tile.getText().equals("."), "editor undo"); click(editor, "Validasi");
+            check(tile.getAccessibleContext().getAccessibleName().endsWith("Jalan"), "editor undo");
+            check(tile.getIcon() != null, "editor displays supplied PNG"); click(editor, "Validasi");
         });
         Path saved = Path.of("build/gui/editor-roundtrip.map").toAbsolutePath(); Files.deleteIfExists(saved);
         SwingUtilities.invokeLater(() -> click(editor, "Simpan map"));

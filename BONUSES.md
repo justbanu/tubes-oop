@@ -8,9 +8,24 @@ Map asli dan konfigurasi bawaan tetap tersedia. Pilih `Map asli` di menu untuk k
 
 `gui/GameWindow.java` menyediakan menu, pilihan satu pemain/co-op, pilihan Bomb Kick, cara bermain,
 HUD kedua pemain, status Draco, pause/resume, restart, menu, serta skor akhir WIN/LOSE.
-`gui/SwingRenderer.java` menggambar arena dengan Java2D. Simbol tetap ditampilkan untuk membedakan
-tile tanpa mengandalkan warna. Semua perubahan engine terjadi pada Swing EDT; timer GUI menjalankan
+`gui/SwingRenderer.java` menggambar arena dengan Java2D dan PNG di folder `assets`.
+Karakter, block, bomb, item, warning, dan attack dibedakan melalui bentuk sprite; pemain memiliki nomor 1/2.
+Legenda grafis, label HUD, nama sel editor, dan petunjuk menjelaskan objek tanpa mengandalkan warna.
+Semua perubahan engine terjadi pada Swing EDT; timer GUI menjalankan
 `pulse()` dan merender snapshot immutable. Kehilangan fokus atau membuka petunjuk menjeda permainan.
+
+`gui/GameAssets.java` memuat 25 gambar dari resource JAR. Background dan logo dipakai pada menu;
+arena, Map Maker, HUD, legenda, dan petunjuk menggunakan sprite yang sama.
+Gambar dengan alpha dipangkas ke batas konten dalam memori. Cache menyimpan sprite maksimal 256 px,
+logo maksimal 1000 px, dan background maksimal 1920 px. Skala pixel art menggunakan nearest-neighbor.
+PNG asli tidak ditimpa. Semua aset wajib tersedia; startup GUI melaporkan aset yang gagal dimuat.
+Makefile dan Maven mengemas hanya `assets/*.png`, sehingga metadata `.DS_Store` tidak ikut masuk JAR.
+
+Renderer menggambar floor/static tile, warning/attack/ledakan, bomb aktif, enemy, lalu pemain dan shield.
+Bomb yang dipasang tetap digambar di bawah pemain; perisai dan nomor pemain berada di atas sprite.
+Ledakan menggunakan gambar center/horizontal/vertical berdasarkan tile pusat dan hubungan antar-flame.
+Menu, toolbar, dan Map Maker memakai tombol bertema kebun yang tetap berupa JButton dengan focus,
+hover, pressed, disabled, serta kontrol keyboard. Mengganti gambar memerlukan build dan restart aplikasi.
 
 ## Kontrol GUI
 
@@ -104,6 +119,8 @@ Implementasi memakai clock simulasi yang sama pada `Player` dan command `SHIELD`
 ## Verifikasi
 
 - `make test`: RulesTest, IntegrationTest, TerminalRendererTest, CampaignTest, BonusTest, GuiRenderTest.
+- GuiRenderTest memverifikasi semua 25 PNG berasal dari JAR, cache, orientasi ledakan, efek/shield,
+  kontras teks UI, serta render pada tiga ukuran. Fixture efek dan galeri aset ditulis ke `build/gui/`.
 - `make gui-smoke`: menjalankan tes di atas lalu membuka jendela native untuk menu, editor, dialog simpan/muat,
   invalid map, undo, apply, satu pemain/co-op, callback tombol bersamaan, pause/resume, restart, LOSE, WIN, menu, exit.
 - `make smoke`: keyboard terminal nyata melalui PTY dan pemulihan terminal.

@@ -75,7 +75,7 @@ public final class GameWindow extends JFrame {
                 if (engine != null && engine.state() == GameState.PLAYING) command(GameCommand.Action.PAUSE);
             }
         });
-        setMinimumSize(new Dimension(820, 760)); setSize(980, 880); setLocationByPlatform(true);
+        setMinimumSize(new Dimension(820, 760)); setSize(1100, 820); setLocationByPlatform(true);
     }
 
     public void setModes(boolean cooperative, boolean bombKick) {
@@ -83,46 +83,93 @@ public final class GameWindow extends JFrame {
     }
 
     private JPanel menu() {
-        JPanel outer = new JPanel(new java.awt.GridBagLayout());
-        JPanel content = new JPanel(); content.setLayout(new BoxLayout(content, BoxLayout.Y_AXIS));
-        content.setBorder(BorderFactory.createEmptyBorder(24, 24, 24, 24));
-        JLabel title = new JLabel("Nangor Blast"); title.setFont(title.getFont().deriveFont(Font.BOLD, 36f));
-        content.add(title); content.add(new JLabel("Green Garden / Draco")); content.add(Box.createVerticalStrut(24));
-        content.add(new JLabel("Kalahkan lima enemy dan Draco, lalu capai X sebelum 300 detik."));
-        content.add(Box.createVerticalStrut(16)); content.add(mapLabel); content.add(coop); content.add(kick);
-        JPanel actions = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 12));
-        button(actions, "Mulai permainan", this::start);
-        button(actions, "Map Maker", () -> new MapEditor(this, this.map, chosen -> {
+        JPanel outer = new JPanel(new java.awt.GridBagLayout()) {
+            @Override protected void paintComponent(java.awt.Graphics graphics) {
+                super.paintComponent(graphics);
+                var background = GameAssets.image("menu-background");
+                double scale = Math.max(getWidth() / (double) background.getWidth(), getHeight() / (double) background.getHeight());
+                int width = (int) Math.ceil(background.getWidth() * scale), height = (int) Math.ceil(background.getHeight() * scale);
+                graphics.drawImage(background, getWidth() - width, (getHeight() - height) / 2, width, height, null);
+            }
+        };
+        JPanel content = new JPanel(); content.setOpaque(false); content.setLayout(new BoxLayout(content, BoxLayout.Y_AXIS));
+        JLabel title = new JLabel(GameAssets.icon("logo", 420, 168)); title.getAccessibleContext().setAccessibleName("Nangor Blast");
+        content.add(title); content.add(Box.createVerticalStrut(12));
+        JPanel controls = new JPanel(); controls.setLayout(new BoxLayout(controls, BoxLayout.Y_AXIS));
+        controls.setBackground(GameTheme.PAPER); controls.setForeground(GameTheme.INK);
+        controls.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(GameTheme.FOREST, 2),
+                BorderFactory.createEmptyBorder(18, 20, 18, 20)));
+        JLabel heading = new JLabel("Green Garden / Draco"); heading.setFont(heading.getFont().deriveFont(Font.BOLD, 19f));
+        controls.add(heading); controls.add(Box.createVerticalStrut(8));
+        controls.add(new JLabel("<html>Kalahkan lima enemy dan Draco, lalu capai X<br>sebelum waktu 300 detik habis.</html>"));
+        controls.add(Box.createVerticalStrut(12)); controls.add(mapLabel);
+        coop.setOpaque(false); kick.setOpaque(false); controls.add(coop); controls.add(kick);
+        controls.add(Box.createVerticalStrut(12));
+        JPanel actions = new JPanel(); actions.setOpaque(false); actions.setLayout(new BoxLayout(actions, BoxLayout.Y_AXIS));
+        JButton play = button(actions, "Mulai permainan", this::start);
+        play.setBackground(GameTheme.FOREST); play.setForeground(GameTheme.PAPER);
+        play.setMaximumSize(new Dimension(Integer.MAX_VALUE, 44)); actions.add(Box.createVerticalStrut(8));
+        JPanel maps = new JPanel(new java.awt.GridLayout(1, 2, 8, 0)); maps.setOpaque(false);
+        button(maps, "Map Maker", () -> new MapEditor(this, this.map, chosen -> {
             this.map = chosen; mapLabel.setText("Map: kreasi pemain");
         }).setVisible(true));
-        button(actions, "Map asli", () -> { this.map = original; mapLabel.setText("Map: Green Garden asli"); });
-        content.add(actions);
-        JPanel more = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        button(more, "Cara bermain", this::help); button(more, "Keluar", this::dispose); content.add(more);
-        content.add(new JLabel("Perisai aktif: kebal 2 detik, dapat dipakai lagi setelah 12 detik."));
-        for (java.awt.Component component : content.getComponents())
+        button(maps, "Map asli", () -> { this.map = original; mapLabel.setText("Map: Green Garden asli"); });
+        actions.add(maps); actions.add(Box.createVerticalStrut(8));
+        JPanel more = new JPanel(new java.awt.GridLayout(1, 2, 8, 0)); more.setOpaque(false);
+        button(more, "Cara bermain", this::help); button(more, "Keluar", this::dispose); actions.add(more);
+        for (java.awt.Component component : actions.getComponents())
             if (component instanceof javax.swing.JComponent child) child.setAlignmentX(java.awt.Component.LEFT_ALIGNMENT);
-        outer.add(content); return outer;
+        controls.add(actions); controls.add(Box.createVerticalStrut(12));
+        JLabel shield = new JLabel("Perisai 2 detik / cooldown 12 detik", GameAssets.icon("shield", 26, 26), JLabel.LEFT);
+        controls.add(shield);
+        for (java.awt.Component component : controls.getComponents()) {
+            component.setForeground(GameTheme.INK);
+            if (component instanceof javax.swing.JComponent child) child.setAlignmentX(java.awt.Component.LEFT_ALIGNMENT);
+        }
+        content.add(controls);
+        for (java.awt.Component component : content.getComponents())
+            if (component instanceof javax.swing.JComponent child) child.setAlignmentX(java.awt.Component.CENTER_ALIGNMENT);
+        java.awt.GridBagConstraints constraints = new java.awt.GridBagConstraints();
+        constraints.weightx = 1; constraints.weighty = 1; constraints.anchor = java.awt.GridBagConstraints.WEST;
+        constraints.insets = new java.awt.Insets(16, 40, 16, 24); outer.add(content, constraints); return outer;
     }
 
     private JPanel game() {
         game.setBorder(BorderFactory.createEmptyBorder(12, 16, 12, 16));
+        game.setBackground(GameTheme.FOREST);
         JPanel hud = new JPanel(); hud.setLayout(new BoxLayout(hud, BoxLayout.Y_AXIS));
+        hud.setBackground(GameTheme.PAPER); hud.setBorder(BorderFactory.createEmptyBorder(8, 12, 8, 12));
         score.setFont(score.getFont().deriveFont(Font.BOLD, 20f)); hud.add(score); hud.add(boss);
-        for (JLabel label : playerLabels) hud.add(label);
+        boss.setIcon(GameAssets.icon("draco", 28, 28));
+        for (int i = 0; i < playerLabels.length; i++) {
+            JLabel label = playerLabels[i]; label.setIcon(GameAssets.icon("player" + (i + 1), 28, 28));
+            label.setFont(label.getFont().deriveFont(12f)); hud.add(label);
+        }
+        for (java.awt.Component component : hud.getComponents()) component.setForeground(GameTheme.INK);
         game.add(hud, BorderLayout.NORTH); game.add(arena, BorderLayout.CENTER);
         JPanel footer = new JPanel(); footer.setLayout(new BoxLayout(footer, BoxLayout.Y_AXIS));
+        footer.setBackground(GameTheme.PAPER); footer.setBorder(BorderFactory.createEmptyBorder(8, 12, 4, 12));
         footer.add(message);
         footer.add(new JLabel("P1: WASD / Spasi bomb / 1,2,3 jenis / Q remote / Shift perisai"));
         footer.add(new JLabel("P2: Panah / Enter bomb / J,K,L jenis / / remote / Ctrl perisai"));
-        footer.add(new JLabel("# dinding | D rapuh | R reinforced | E enemy | B Draco | X exit | ! warning | * ledakan"));
+        JPanel legend = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0)); legend.setOpaque(false);
+        String[] art = {"wall", "destructible", "reinforced", "enemy", "draco", "exit", "warning"};
+        String[] names = {"Batu", "Peti", "Reinforced", "Enemy", "Draco", "Exit", "Bahaya"};
+        for (int i = 0; i < art.length; i++) {
+            JLabel label = new JLabel(names[i], GameAssets.icon(art[i], 20, 20), JLabel.LEFT);
+            label.setForeground(GameTheme.INK); legend.add(label);
+        }
+        footer.add(legend);
         JPanel actions = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        actions.setOpaque(false); GameTheme.button(pause); GameTheme.button(restart);
         pause.addActionListener(event -> { command(GameCommand.Action.PAUSE); arena.requestFocusInWindow(); }); actions.add(pause);
         restart.addActionListener(event -> { held.clear(); command(GameCommand.Action.RESTART); arena.requestFocusInWindow(); }); actions.add(restart);
         button(actions, "Menu", this::back); button(actions, "Cara bermain", this::help);
         footer.add(actions);
         for (java.awt.Component component : footer.getComponents())
-            if (component instanceof javax.swing.JComponent child) child.setAlignmentX(java.awt.Component.LEFT_ALIGNMENT);
+            if (component instanceof javax.swing.JComponent child) {
+                child.setForeground(GameTheme.INK); child.setAlignmentX(java.awt.Component.LEFT_ALIGNMENT);
+            }
         game.add(footer, BorderLayout.SOUTH); return game;
     }
 
@@ -203,7 +250,13 @@ public final class GameWindow extends JFrame {
                 + "Validasi memeriksa rute dan keterjangkauan; coba bermain untuk\n"
                 + "memastikan map buatan dapat diselesaikan sebelum batas waktu.");
         text.setEditable(false); text.setCaretPosition(0); text.setRows(22); text.setColumns(68);
-        JOptionPane.showMessageDialog(this, new JScrollPane(text), "Cara bermain", JOptionPane.INFORMATION_MESSAGE);
+        JPanel help = new JPanel(new BorderLayout()); help.add(new JScrollPane(text), BorderLayout.CENTER);
+        JPanel items = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        String[] art = {"powerup-bomb", "powerup-fire", "powerup-speed", "powerup-remote", "powerup-heart", "shield"};
+        String[] names = {"Kapasitas", "Jangkauan", "Speed", "Remote", "Nyawa", "Perisai"};
+        for (int i = 0; i < art.length; i++) items.add(new JLabel(names[i], GameAssets.icon(art[i], 24, 24), JLabel.LEFT));
+        help.add(items, BorderLayout.SOUTH);
+        JOptionPane.showMessageDialog(this, help, "Cara bermain", JOptionPane.INFORMATION_MESSAGE);
         if (game.isShowing()) arena.requestFocusInWindow();
     }
     private void bindKeys() {
@@ -251,7 +304,8 @@ public final class GameWindow extends JFrame {
             });
         }
     }
-    private static void button(JPanel parent, String label, Runnable action) {
-        JButton button = new JButton(label); button.addActionListener(event -> action.run()); parent.add(button);
+    private static JButton button(JPanel parent, String label, Runnable action) {
+        JButton button = new JButton(label); GameTheme.button(button);
+        button.addActionListener(event -> action.run()); parent.add(button); return button;
     }
 }

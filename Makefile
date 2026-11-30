@@ -2,15 +2,16 @@ JAVA ?= java
 JAVAC ?= javac
 SOURCES := $(shell find src/main/java -name '*.java')
 TESTS := $(shell find src/test/java -name '*.java')
+ASSETS := $(wildcard assets/*.png)
 
 .PHONY: all build run gui test gui-smoke integration smoke docs clean
 all: build
 build: build/nangor-blast.jar
 
-build/nangor-blast.jar: $(SOURCES) config/green-garden.map config/green-garden.properties
+build/nangor-blast.jar: $(SOURCES) $(ASSETS) assets config/green-garden.map config/green-garden.properties
 	mkdir -p build/classes
 	$(JAVAC) --release 17 -Xlint:all -Werror -d build/classes $(SOURCES)
-	jar --create --file $@ --main-class nangor.Main -C build/classes . -C . config
+	jar --create --file $@ --main-class nangor.Main -C build/classes . -C . config $(foreach asset,$(ASSETS),-C . $(asset))
 
 run: build
 	$(JAVA) -jar build/nangor-blast.jar
@@ -24,19 +25,19 @@ build/test-classes/.stamp: build/nangor-blast.jar $(TESTS)
 	touch $@
 
 test: build/test-classes/.stamp
-	$(JAVA) -ea -cp build/classes:build/test-classes nangor.core.RulesTest
-	$(JAVA) -ea -cp build/classes:build/test-classes nangor.core.IntegrationTest
-	$(JAVA) -ea -cp build/classes:build/test-classes nangor.core.TerminalRendererTest
-	$(JAVA) -ea -cp build/classes:build/test-classes nangor.core.CampaignTest
-	$(JAVA) -ea -cp build/classes:build/test-classes nangor.core.BonusTest
-	$(JAVA) -ea -Djava.awt.headless=true -cp build/classes:build/test-classes nangor.gui.GuiRenderTest
+	$(JAVA) -ea -cp build/nangor-blast.jar:build/test-classes nangor.core.RulesTest
+	$(JAVA) -ea -cp build/nangor-blast.jar:build/test-classes nangor.core.IntegrationTest
+	$(JAVA) -ea -cp build/nangor-blast.jar:build/test-classes nangor.core.TerminalRendererTest
+	$(JAVA) -ea -cp build/nangor-blast.jar:build/test-classes nangor.core.CampaignTest
+	$(JAVA) -ea -cp build/nangor-blast.jar:build/test-classes nangor.core.BonusTest
+	$(JAVA) -ea -Djava.awt.headless=true -cp build/nangor-blast.jar:build/test-classes nangor.gui.GuiRenderTest
 
 integration: build/test-classes/.stamp
-	$(JAVA) -ea -cp build/classes:build/test-classes nangor.core.IntegrationTest
-	$(JAVA) -ea -cp build/classes:build/test-classes nangor.core.CampaignTest
+	$(JAVA) -ea -cp build/nangor-blast.jar:build/test-classes nangor.core.IntegrationTest
+	$(JAVA) -ea -cp build/nangor-blast.jar:build/test-classes nangor.core.CampaignTest
 
 gui-smoke: test
-	$(JAVA) -ea -Djava.awt.headless=false -cp build/classes:build/test-classes nangor.gui.GuiSmokeTest
+	$(JAVA) -ea -Djava.awt.headless=false -cp build/nangor-blast.jar:build/test-classes nangor.gui.GuiSmokeTest
 
 smoke: build
 	python3 scripts/terminal_smoke.py

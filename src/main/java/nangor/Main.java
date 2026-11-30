@@ -41,6 +41,7 @@ public final class Main {
         MapDefinition map = customMap == null ? MapDefinition.load(config) : nangor.gui.MapDraft.load(customMap).validate();
         if (gui) {
             if (java.awt.GraphicsEnvironment.isHeadless()) throw new IllegalArgumentException("GUI memerlukan desktop grafis");
+            nangor.gui.GameAssets.preload();
             long selectedSeed = seed; boolean selectedCoop = coop;
             javax.swing.SwingUtilities.invokeLater(() -> {
                 GameWindow window = new GameWindow(map, selectedSeed);

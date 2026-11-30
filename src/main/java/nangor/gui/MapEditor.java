@@ -1,7 +1,6 @@
 package nangor.gui;
 
 import java.awt.BorderLayout;
-import java.awt.Color;
 import java.awt.FlowLayout;
 import java.awt.GridLayout;
 import java.awt.Window;
@@ -38,8 +37,18 @@ public final class MapEditor extends JDialog {
             @Override public void windowClosing(java.awt.event.WindowEvent event) { close(); }
         });
         JPanel root = new JPanel(new BorderLayout(8, 8)); root.setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
+        root.setBackground(GameTheme.PAPER);
         JPanel controls = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        controls.setOpaque(false); GameTheme.button(undo);
         for (char tile : ".#DRPEBX+fsrh".toCharArray()) palette.addItem(tile + "  " + SwingRenderer.tileName(tile));
+        palette.setRenderer(new javax.swing.DefaultListCellRenderer() {
+            @Override public java.awt.Component getListCellRendererComponent(javax.swing.JList<?> list, Object value,
+                    int index, boolean selected, boolean focus) {
+                JLabel label = (JLabel) super.getListCellRendererComponent(list, value, index, selected, focus);
+                if (value instanceof String text) label.setIcon(GameAssets.tileIcon(text.charAt(0), 24));
+                return label;
+            }
+        });
         JLabel tileLabel = new JLabel("Jenis tile:"); tileLabel.setLabelFor(palette);
         controls.add(tileLabel); controls.add(palette); controls.add(undo);
         undo.addActionListener(event -> { draft.undo(); refresh(); });
@@ -47,7 +56,8 @@ public final class MapEditor extends JDialog {
         JPanel grid = new JPanel(new GridLayout(MapDefinition.HEIGHT, MapDefinition.WIDTH, 1, 1));
         for (int y = 0; y < MapDefinition.HEIGHT; y++) for (int x = 0; x < MapDefinition.WIDTH; x++) {
             int column = x, row = y;
-            JButton button = new JButton(); button.setMargin(new java.awt.Insets(2, 2, 2, 2));
+            JButton button = new JButton(); GameTheme.button(button);
+            button.setBorder(BorderFactory.createLineBorder(GameTheme.FOREST, 1));
             button.setPreferredSize(new java.awt.Dimension(44, 40));
             button.addActionListener(event -> {
                 draft.paint(column, row, ((String) palette.getSelectedItem()).charAt(0)); refresh();
@@ -57,7 +67,9 @@ public final class MapEditor extends JDialog {
         }
         root.add(new JScrollPane(grid), BorderLayout.CENTER);
         JPanel footer = new JPanel(new BorderLayout(4, 4)); footer.add(status, BorderLayout.NORTH);
+        footer.setOpaque(false);
         JPanel actions = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        actions.setOpaque(false);
         addButton(actions, "Validasi", () -> {
             try { draft.validate(); status.setText("Map valid: spawn, rute, power-up, dan exit dapat dicapai."); }
             catch (MapValidationException e) { error(e); }
@@ -80,8 +92,8 @@ public final class MapEditor extends JDialog {
     private void refresh() {
         for (int y = 0; y < tiles.length; y++) for (int x = 0; x < tiles[y].length; x++) {
             char tile = draft.rows().get(y).charAt(x); JButton button = tiles[y][x];
-            button.setText(String.valueOf(tile)); button.setBackground(SwingRenderer.tileColor(tile));
-            button.setContentAreaFilled(false); button.setOpaque(true); button.setForeground(tile == '#' ? Color.WHITE : Color.BLACK);
+            button.setText(""); button.setIcon(GameAssets.tileIcon(tile, 34));
+            button.setDisabledIcon(button.getIcon()); button.setBackground(GameTheme.PAPER);
             String name = "Kolom " + (x + 1) + ", baris " + (y + 1) + ": " + SwingRenderer.tileName(tile);
             button.setToolTipText(name); button.getAccessibleContext().setAccessibleName(name);
         }
@@ -113,6 +125,6 @@ public final class MapEditor extends JDialog {
     private void close() { if (discard()) dispose(); }
     private void error(Exception e) { status.setText("Map belum valid. Periksa pesan kesalahan."); JOptionPane.showMessageDialog(this, e.getMessage(), "Map Maker", JOptionPane.ERROR_MESSAGE); }
     private static void addButton(JPanel parent, String label, Runnable action) {
-        JButton button = new JButton(label); button.addActionListener(event -> action.run()); parent.add(button);
+        JButton button = new JButton(label); GameTheme.button(button); button.addActionListener(event -> action.run()); parent.add(button);
     }
 }

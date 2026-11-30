@@ -11,11 +11,27 @@ import javax.swing.SwingUtilities;
 import nangor.core.GameCommand;
 import nangor.core.GameEngine;
 import nangor.core.MapDefinition;
+import nangor.core.GameSnapshot;
+import nangor.core.Position;
+import nangor.core.BombType;
+import java.util.List;
+import java.util.Set;
 
 public final class GuiRenderTest {
     private GuiRenderTest() { }
     public static void main(String[] args) throws Exception {
         MapDefinition map = MapDefinition.load(Path.of("config"));
+        GameAssets.preload();
+        if (GameAssets.NAMES.size() != 25) throw new AssertionError("expected all 25 supplied PNGs");
+        for (String name : GameAssets.NAMES) {
+            if (!GameAssets.class.getResource("/assets/" + name + ".png").toString().startsWith("jar:"))
+                throw new AssertionError("asset must load from packaged JAR: " + name);
+            BufferedImage image = GameAssets.image(name);
+            if (image.getWidth() <= 0 || image.getHeight() <= 0) throw new AssertionError("empty asset: " + name);
+            if (!name.equals("logo") && !name.equals("menu-background") && Math.max(image.getWidth(), image.getHeight()) > 256)
+                throw new AssertionError("unbounded sprite cache: " + name);
+            if (image != GameAssets.image(name)) throw new AssertionError("asset not cached: " + name);
+        }
         SwingUtilities.invokeAndWait(() -> {
             GameEngine engine = new GameEngine(map, new Random(17), () -> 0);
             engine.configure(true, true); engine.accept(GameCommand.Action.START);
@@ -26,7 +42,9 @@ public final class GuiRenderTest {
                 Graphics2D g = image.createGraphics(); renderer.paint(g); g.dispose();
                 int cell = Math.min(size[0] / 14, size[1] / 10);
                 int left = (size[0] - cell * 14) / 2, top = (size[1] - cell * 10) / 2;
-                if (image.getRGB(left + cell / 2, top + cell / 2) != SwingRenderer.tileColor('#').getRGB())
+                BufferedImage wall = new BufferedImage(cell, cell, BufferedImage.TYPE_INT_ARGB);
+                Graphics2D wallGraphics = wall.createGraphics(); GameAssets.draw(wallGraphics, "wall", 0, 0, cell, cell); wallGraphics.dispose();
+                if (image.getRGB(left + cell / 2, top + cell / 2) != wall.getRGB(cell / 2, cell / 2))
                     throw new AssertionError("arena wall paint at " + size[0]);
                 if (size[0] == 756) {
                     try {
@@ -36,14 +54,51 @@ public final class GuiRenderTest {
                 }
             }
             for (char tile : ".#DRPEBX+fsrhoO@*!^2p".toCharArray()) {
-                Color background = SwingRenderer.tileColor(tile);
-                if (tile != '#' && contrast(Color.BLACK, background) < 4.5) throw new AssertionError("tile contrast: " + tile);
-                if (contrast(new Color(0x304839), background) < 3 && tile != '#') throw new AssertionError("tile border contrast: " + tile);
                 if (SwingRenderer.tileName(tile).equals("Tile")) throw new AssertionError("missing tile name: " + tile);
+                GameAssets.image(GameAssets.tile(tile));
             }
-            if (contrast(Color.WHITE, SwingRenderer.tileColor('#')) < 4.5) throw new AssertionError("editor wall contrast");
+            if (contrast(GameTheme.INK, GameTheme.PAPER) < 4.5 || contrast(GameTheme.PAPER, GameTheme.FOREST) < 4.5
+                    || contrast(GameTheme.INK, GameTheme.PAPER.darker()) < 4.5)
+                throw new AssertionError("menu/HUD/button/focus contrast");
+            effects(engine.snapshot());
+            gallery();
         });
-        System.out.println("GuiRenderTest: PASS EDT, co-op render, 3 sizes, accessible tile names and measured text/border contrast");
+        System.out.println("GuiRenderTest: PASS 25 PNGs from JAR, bounded cache, crop/scale, co-op render at 3 sizes, explosion orientation, shield/effect layers and measured UI contrast");
+    }
+    private static void effects(GameSnapshot base) {
+        Set<Position> flames = Set.of(new Position(3, 3), new Position(2, 3), new Position(4, 3), new Position(3, 2), new Position(3, 4));
+        var player = base.player();
+        var shielded = new GameSnapshot.PlayerView(player.position(), 3, 1, 0, 1, 1, BombType.NORMAL, false, true, 12000);
+        GameSnapshot sample = new GameSnapshot(base.state(), base.board(), shielded, base.enemies(), List.of(
+                new GameSnapshot.BombView(new Position(3, 3), BombType.NORMAL, 1, false),
+                new GameSnapshot.BombView(new Position(3, 1), BombType.PUMPED, 3, true),
+                new GameSnapshot.BombView(new Position(7, 1), BombType.REMOTE, 1, true)),
+                flames, Set.of(new Position(5, 3)), Set.of(new Position(7, 3)), 0, 0, 300, "Effects fixture",
+                base.bossStage(), base.bossAttack(), base.bossPhase(), false, List.of(shielded, base.players().get(1)));
+        if (!SwingRenderer.explosionArt(sample, new Position(3, 3)).equals("explosion-center")
+                || !SwingRenderer.explosionArt(sample, new Position(2, 3)).equals("explosion-horizontal")
+                || !SwingRenderer.explosionArt(sample, new Position(3, 2)).equals("explosion-vertical"))
+            throw new AssertionError("explosion orientation");
+        SwingRenderer renderer = new SwingRenderer(); renderer.render(sample); renderer.setSize(756, 540);
+        BufferedImage image = new BufferedImage(756, 540, BufferedImage.TYPE_INT_RGB);
+        Graphics2D g = image.createGraphics(); renderer.paint(g); g.dispose(); save(image, "effects");
+    }
+    private static void gallery() {
+        BufferedImage image = new BufferedImage(800, 5 * 150, BufferedImage.TYPE_INT_RGB);
+        Graphics2D g = image.createGraphics();
+        try {
+            g.setColor(GameTheme.PAPER); g.fillRect(0, 0, image.getWidth(), image.getHeight());
+            for (int i = 0; i < GameAssets.NAMES.size(); i++) {
+                int x = (i % 5) * 160, y = (i / 5) * 150; String name = GameAssets.NAMES.get(i);
+                GameAssets.draw(g, name, x + 16, y + 6, 128, 112);
+                g.setColor(GameTheme.INK); g.drawString(name, x + 5, y + 138);
+            }
+        } finally { g.dispose(); }
+        save(image, "asset-gallery");
+    }
+    private static void save(BufferedImage image, String name) {
+        try { ImageIO.write(image, "png", Path.of("build/gui/" + name + ".png").toFile()); }
+        catch (java.io.IOException e) { throw new java.io.UncheckedIOException(e); }
     }
     private static double contrast(Color a, Color b) {
         double first = luminance(a), second = luminance(b);
