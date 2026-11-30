@@ -40,6 +40,12 @@ Intro memakai timer GUI yang sudah ada dan monotonic clock; tidak membuat thread
 Setelah membuka menu, intro tidak diulang saat kembali dari permainan. Binding Enter berada pada
 panel intro sehingga tidak aktif setelah panel disembunyikan; tidak ada default button yang bocor ke menu.
 
+Perpindahan intro ke menu memakai `MenuTransition` pada glass pane: intro meredup selama 400 ms,
+card berpindah ketika hitam penuh, lalu menu diterangkan selama 900 ms. Overlay menangkap input
+mouse/keyboard selama 1,3 detik dan menghilang sesudah selesai. Timer GUI yang sama memperbarui
+fade dengan monotonic clock; tidak ada timer/thread baru. MenuTransitionTest memeriksa alpha awal,
+titik hitam pergantian card, fade-in, input blocking, satu kali switch, dan pelepasan overlay.
+
 Tombol intro menggunakan Pixelify Sans Regular lokal pada `assets/font/PixelifySans-Regular.ttf`,
 ukuran 28 pt dengan warna krem #FFF4D7. Font dimuat sekali melalui `Font.createFont`, lalu dipakai
 langsung tanpa registrasi atau instalasi font OS. Kesalahan file font dilaporkan saat preload GUI.

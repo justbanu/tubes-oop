@@ -43,6 +43,7 @@ public final class GameWindow extends JFrame {
     private GameEngine engine;
     private final CardLayout cards = new CardLayout();
     private final JPanel screens = new JPanel(cards);
+    private final MenuTransition transition;
     private final IntroScreen intro;
     private final JPanel game = new JPanel(new BorderLayout(8, 8));
     private final SwingRenderer arena = new SwingRenderer();
@@ -64,7 +65,8 @@ public final class GameWindow extends JFrame {
         if (!SwingUtilities.isEventDispatchThread()) throw new IllegalStateException("GUI harus dibuat pada EDT");
         this.original = map; this.map = map; this.seed = seed;
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
-        intro = new IntroScreen(() -> cards.show(screens, "menu"), this::dispose);
+        transition = new MenuTransition(() -> cards.show(screens, "menu")); setGlassPane(transition);
+        intro = new IntroScreen(() -> transition.begin(System.nanoTime()), this::dispose);
         screens.add(intro, "intro"); screens.add(menu(), "menu"); screens.add(game(), "game"); setContentPane(screens);
         bindKeys();
         timer = new Timer(20, event -> frame()); timer.start();
@@ -199,6 +201,7 @@ public final class GameWindow extends JFrame {
         update();
     }
     private void frame() {
+        if (transition.running()) { transition.advance(System.nanoTime()); return; }
         if (intro.isShowing()) { intro.advance(System.nanoTime()); return; }
         if (engine == null || engine.state() == GameState.MENU) return;
         engine.pulse();

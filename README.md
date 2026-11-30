@@ -40,6 +40,8 @@ untuk papan kayu gelap. Font dan `OFL.txt` ikut dimasukkan ke JAR; pemain tidak 
 atau terhubung ke Google Fonts. Ganti PNG/font lalu build dan restart untuk menerapkan perubahan.
 Logo Nangor Blast berada di atas tombol Mulai; tombol Keluar dengan style yang sama berada di bawahnya.
 Tab berpindah antar tombol; Enter menjalankan tombol yang terfokus. Keluar menutup jendela dan timer GUI.
+Setelah Mulai dipilih, intro fade-out ke hitam selama 0,4 detik, kemudian menu fade-in selama
+0,9 detik. Mouse dan keyboard ditahan oleh overlay transisi; kontrol menu aktif lagi setelah fade selesai.
 
 `make clean` membersihkan hasil build. `pom.xml` juga disediakan untuk impor IDE/Maven; jalur build dan pengujian yang telah diverifikasi adalah Makefile. `mvn package` bukan pengganti `make test`: suite pengujian ini memakai runner Java mandiri.
 

@@ -32,6 +32,7 @@ test: build/test-classes/.stamp
 	$(JAVA) -ea -cp build/nangor-blast.jar:build/test-classes nangor.core.BonusTest
 	$(JAVA) -ea -Djava.awt.headless=true -cp build/nangor-blast.jar:build/test-classes nangor.gui.GuiRenderTest
 	$(JAVA) -ea -Djava.awt.headless=true -cp build/nangor-blast.jar:build/test-classes nangor.gui.IntroScreenTest
+	$(JAVA) -ea -Djava.awt.headless=true -cp build/nangor-blast.jar:build/test-classes nangor.gui.MenuTransitionTest
 
 integration: build/test-classes/.stamp
 	$(JAVA) -ea -cp build/nangor-blast.jar:build/test-classes nangor.core.IntegrationTest

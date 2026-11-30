@@ -39,3 +39,7 @@ hover/fokus mengikuti warna caption. Font UI menu/game lainnya tetap mempertahan
 Intro menampilkan logo.png di atas Mulai Permainan, lalu Keluar di bawahnya. Susunan vertikal
 dipusatkan sebagai satu kelompok dengan jarak 20 px dari logo ke Mulai dan 8 px antar tombol.
 Kedua tombol berbagi renderer papan, font, ukuran, dan states yang sama; fokus awal tetap pada Mulai.
+
+Saat Mulai dipilih, intro fade-out 0,4 detik ke hitam dan menu fade-in 0,9 detik ke terang.
+Lapisan hitam menutupi pergantian card agar tidak terlihat sebagai loncatan adegan; overlay input
+dilepas saat fade selesai. Ini transisi tunggal yang diminta pengguna, bukan animasi dekoratif berulang.

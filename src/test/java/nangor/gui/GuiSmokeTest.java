@@ -49,8 +49,16 @@ public final class GuiSmokeTest {
                 Object binding = intro.getInputMap(JPanel.WHEN_IN_FOCUSED_WINDOW).get(KeyStroke.getKeyStroke("ENTER"));
                 check(binding != null, "intro Enter binding");
                 intro.getActionMap().get(binding).actionPerformed(new ActionEvent(intro, ActionEvent.ACTION_PERFORMED, binding.toString()));
-                check(!intro.isShowing() && engine() == null, "Enter opens menu without starting game");
+                check(((MenuTransition) field("transition")).running() && intro.isShowing() && engine() == null,
+                        "Enter starts fade before changing screens");
                 check(window.getRootPane().getDefaultButton() == null, "no intro default button leaks into menu");
+            });
+            Thread.sleep(200); edt(() -> capture(window, "intro-to-menu-out"));
+            Thread.sleep(450); edt(() -> capture(window, "menu-revealing"));
+            Thread.sleep(800);
+            edt(() -> {
+                check(!((MenuTransition) field("transition")).running() && !window.getGlassPane().isVisible(), "menu fade completes and releases input");
+                check(!((IntroScreen) field("intro")).isShowing() && engine() == null, "menu revealed without starting game");
             });
             edt(() -> {
                 capture(window, "menu"); window.setSize(820, 760); window.validate(); capture(window, "menu-minimum");
