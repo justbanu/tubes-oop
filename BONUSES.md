@@ -1,0 +1,115 @@
+# Bonus Nangor Blast
+
+Jalankan `make gui`, atau `java -jar build/nangor-blast.jar --gui` setelah `make build`.
+GUI Swing memakai engine yang sama dengan terminal. Tidak ada dependency runtime tambahan.
+Map asli dan konfigurasi bawaan tetap tersedia. Pilih `Map asli` di menu untuk kembali dari map buatan.
+
+## B01: GUI
+
+`gui/GameWindow.java` menyediakan menu, pilihan satu pemain/co-op, pilihan Bomb Kick, cara bermain,
+HUD kedua pemain, status Draco, pause/resume, restart, menu, serta skor akhir WIN/LOSE.
+`gui/SwingRenderer.java` menggambar arena dengan Java2D. Simbol tetap ditampilkan untuk membedakan
+tile tanpa mengandalkan warna. Semua perubahan engine terjadi pada Swing EDT; timer GUI menjalankan
+`pulse()` dan merender snapshot immutable. Kehilangan fokus atau membuka petunjuk menjeda permainan.
+
+## Kontrol GUI
+
+| Aksi | Pemain 1 | Pemain 2 |
+|---|---|---|
+| Bergerak | WASD | Panah |
+| Pasang bomb | Spasi | Enter |
+| Normal / Pumped / Remote | 1 / 2 / 3 | J / K / L |
+| Detonasi Remote milik sendiri | Q | / |
+| Perisai aktif | Shift | Ctrl |
+| Jeda / lanjut | P atau Escape | P atau Escape |
+
+Gerak memakai status tombol ditekan/dilepas per pemain, sehingga dua arah dari dua pemain bisa
+diproses dalam frame yang sama. Pause, restart, dan petunjuk mengembalikan fokus ke arena.
+Tab tetap dapat dipakai untuk mengakses kontrol native; pada tombol yang sedang fokus, Spasi
+menjalankan tombol tersebut. Klik atau Tab kembali ke arena untuk memakai Spasi sebagai aksi bomb.
+
+## B02: Bomb Kick
+
+GUI mengaktifkan Bomb Kick secara default; checkbox menu dapat menonaktifkannya.
+Terminal memakai `--kick`. Bergerak menuju bomb menendang bomb ke arah tersebut jika tile berikutnya
+kosong; pemain tetap di tile semula. Bomb kemudian bergerak satu tile tiap 100 ms hingga terhalang
+block, batas map, bomb lain, enemy, atau pemain hidup. Semua jenis bomb dapat ditendang.
+Fuse, jangkauan, pemilik, dan damage tidak berubah. Remote tetap tanpa fuse, dan dapat didetonasi
+pemilik saat meluncur. Memasuki ledakan yang masih aktif memicu chain reaction. Pause membekukan slide.
+Implementasi ada di `core/Bomb.java` dan `core/GameEngine.java`.
+
+## B03: Map Maker
+
+Buka `Map Maker`, pilih jenis tile, lalu klik sel; Tab dan Spasi juga dapat dipakai.
+Tile yang tersedia: jalan, dinding, destructible, reinforced, player, enemy, Draco, exit, dan lima power-up.
+`Urungkan` mengembalikan hingga 100 edit terakhir. `Validasi` menjelaskan kesalahan map.
+`Simpan map` / `Muat map` memakai satu file UTF-8 `.map` berisi 10 baris, masing-masing 14 karakter.
+`Pakai map` menerapkan map valid ke menu; pemain kemudian dapat memulai satu pemain atau co-op.
+Untuk memuat langsung saat startup, gunakan `--map FILE`, dengan atau tanpa `--gui`.
+
+Aturan map: tepi berupa `#`; tepat satu P, lima E, satu B, satu X; minimal satu D, satu R, dan satu r.
+Remote harus dapat dicapai tanpa menghancurkan block. Enemy harus memiliki tetangga terbuka untuk
+rute patrol. Semua enemy, boss, exit, dan power-up harus terhubung setelah D/R dihancurkan.
+Enemy bergantian CHASE/PATROL berdasarkan urutan baris dan memakai dua waypoint bertetangga.
+Arena Draco dibuat dari radius dua tile di sekitar spawn boss, dibatasi interior map.
+Layout yang memenuhi validasi masih perlu dimainkan untuk memastikan cukup waktu dan nyaman.
+Mode co-op juga memerlukan tile spawn tambahan yang terhubung dan kosong dari item/enemy.
+
+File invalid tidak mengganti map aktif atau menimpa file tersimpan. Penyimpanan memvalidasi dahulu,
+menulis file sementara pada direktori tujuan, lalu mengganti file tujuan secara atomik jika filesystem
+mendukungnya. Penggantian file yang sudah ada meminta konfirmasi. Menutup/memuat editor dengan
+perubahan yang belum disimpan juga meminta konfirmasi untuk mencegah hilangnya pekerjaan.
+
+## B04: Local Multiplayer
+
+Pilih `Dua pemain (co-op)` di menu atau tambahkan `--coop` saat startup.
+Pemain kedua muncul di tile kosong terdekat tanpa mengambil power-up saat spawn.
+Nyawa, posisi, kecepatan, bomb terpilih, kapasitas bomb, jangkauan, remote unlock, dan perisai bersifat personal.
+Power-up hanya berlaku untuk pengambil. Kapasitas menghitung bomb milik masing-masing, termasuk
+masa ledakan 500 ms. Remote hanya meledakkan bomb milik sendiri; chain reaction tetap dapat memicu bomb siapa pun.
+
+Skor dan timer dipakai bersama. Ledakan dan semua pola Draco dapat melukai kedua pemain.
+Enemy chase dan Draco memilih pemain hidup terdekat; kedua pemain dapat memicu arena boss.
+Pemain yang kehabisan nyawa tidak dapat beraksi dan tidak menghalangi tile. LOSE jika seluruh pemain
+kehabisan nyawa atau timer nol. WIN jika seluruh enemy/boss kalah dan satu pemain hidup mencapai X.
+Bonus nyawa WIN menjumlahkan nyawa kedua pemain; bonus timer diberikan sekali.
+Restart memulihkan kedua pemain dan menghapus seluruh upgrade/bomb/perisai/cooldown.
+
+Terminal juga menyediakan co-op: P1 WASD, Spasi/B, 1/2/3, Q, V untuk perisai;
+P2 panah, Enter, J/K/L, /, C untuk perisai. GUI direkomendasikan untuk gerak dengan tombol ditahan bersamaan;
+terminal mengikuti auto-repeat keyboard OS dan membaca byte melalui antrean.
+
+## B05: Lima design pattern
+
+| Pola | Tujuan | Penerapan |
+|---|---|---|
+| Strategy | Mengganti perilaku gerak musuh dengan kontrak yang sama | `MovementStrategy`, `PatrolStrategy`, `ChaseStrategy`; dipanggil `NormalEnemy.update()` |
+| Factory Method | Membuat jenis bomb dengan fuse dan aturan berbeda | Implementasi `BombType.create()` menghasilkan `NormalBomb`, `PumpedBomb`, `RemoteBomb` |
+| Command | Menyatukan input dan eksekusi aksi oleh pemilik state | `GameCommand.Move`, `Select`, `Action`, `ForPlayer`; dipakai GUI dan `KeyBindings` terminal |
+| Adapter | Mengadaptasi snapshot game ke komponen Swing melalui kontrak renderer yang sama | `SwingRenderer extends JPanel implements Renderer`; menggambar `GameSnapshot` dengan Java2D |
+| Memento | Membatalkan perubahan editor tanpa memaparkan state yang dapat dimutasi | `MapDraft.Memento` menyimpan salinan immutable baris sebelum edit; `undo()` memulihkannya |
+
+Pola dipakai pada fitur nyata, bukan kelas kosong untuk menambah jumlah pola.
+Penilaian bonus tetap mengikuti penjelasan dan penilaian asisten.
+
+## BXX: Perisai aktif
+
+Pemain mengaktifkan perisai yang melindungi dari kontak musuh, ledakan, dan serangan boss selama dua detik.
+Perisai siap lagi 12 detik setelah aktivasi. Perisai tidak menambah nyawa atau membuka jalan melewati entitas.
+HUD menampilkan cooldown personal; lingkaran pada pemain menandai perlindungan aktif, termasuk invulnerability
+setelah respawn. Pause membekukan durasi dan cooldown. Restart menghapus keduanya.
+Pemain harus memilih waktu aktivasi untuk menyelamatkan diri atau melewati area serangan.
+Implementasi memakai clock simulasi yang sama pada `Player` dan command `SHIELD` di `GameEngine`.
+
+## Verifikasi
+
+- `make test`: RulesTest, IntegrationTest, TerminalRendererTest, CampaignTest, BonusTest, GuiRenderTest.
+- `make gui-smoke`: menjalankan tes di atas lalu membuka jendela native untuk menu, editor, dialog simpan/muat,
+  invalid map, undo, apply, satu pemain/co-op, callback tombol bersamaan, pause/resume, restart, LOSE, WIN, menu, exit.
+- `make smoke`: keyboard terminal nyata melalui PTY dan pemulihan terminal.
+
+GUI smoke menyimpan PNG menu, editor, arena, co-op PAUSED, WIN, LOSE pada `build/gui/`.
+Layar WIN berasal dari replay command campaign asli dengan seed 17, melalui API engine publik dan clock uji.
+Tes input GUI memanggil callback Swing; tes ini tidak membuktikan keyboard ghosting, kompatibilitas OS lain,
+atau kenyamanan sesi dua pemain manusia. Tidak ada persentase coverage atau nilai bonus yang diklaim.
+PDF dokumentasi lokal sebelum bonus belum diregenerasi; dokumen ini menjelaskan implementasi branch bonus.

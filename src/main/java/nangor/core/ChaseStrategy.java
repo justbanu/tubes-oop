@@ -3,9 +3,10 @@ package nangor.core;
 final class ChaseStrategy implements MovementStrategy {
     private final MovementStrategy patrol = new PatrolStrategy();
     @Override public Position next(NormalEnemy enemy, GameEngine game) {
-        enemy.chasing = enemy.position.distance(game.player.position) <= 3;
+        Position target = game.nearestPlayer(enemy.position).position;
+        enemy.chasing = enemy.position.distance(target) <= 3;
         return enemy.chasing
-                ? game.pathStep(enemy.position, game.player.position, p -> game.enemyCanEnter(p, enemy))
+                ? game.pathStep(enemy.position, target, p -> game.enemyCanEnter(p, enemy))
                 : patrol.next(enemy, game);
     }
 }

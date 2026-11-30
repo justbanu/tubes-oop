@@ -9,6 +9,27 @@ public final class KeyBindings {
     public static final int UP = 1000, RIGHT = 1001, DOWN = 1002, LEFT = 1003;
     private KeyBindings() { }
 
+    public static GameCommand decode(int key, GameState state, boolean cooperative) {
+        if (state == GameState.PLAYING && cooperative) {
+            int normalized = key >= UP && key <= LEFT ? key : Character.toLowerCase(key);
+            GameCommand command = switch (normalized) {
+                case UP -> new GameCommand.Move(Direction.UP);
+                case RIGHT -> new GameCommand.Move(Direction.RIGHT);
+                case DOWN -> new GameCommand.Move(Direction.DOWN);
+                case LEFT -> new GameCommand.Move(Direction.LEFT);
+                case '\r', '\n' -> GameCommand.Action.PLACE;
+                case '/' -> GameCommand.Action.DETONATE;
+                case 'j' -> new GameCommand.Select(BombType.NORMAL);
+                case 'k' -> new GameCommand.Select(BombType.PUMPED);
+                case 'l' -> new GameCommand.Select(BombType.REMOTE);
+                case 'c' -> GameCommand.Action.SHIELD;
+                default -> null;
+            };
+            if (command != null) return new GameCommand.ForPlayer(1, command);
+        }
+        return decode(key, state);
+    }
+
     public static GameCommand decode(int key, GameState state) {
         if (key == -1 || key == 3) return GameCommand.Action.EXIT;
         int c = key >= UP && key <= LEFT ? key : Character.toLowerCase(key);
@@ -36,6 +57,7 @@ public final class KeyBindings {
             case '3' -> new GameCommand.Select(BombType.REMOTE);
             case 'b', ' ' -> GameCommand.Action.PLACE;
             case 'q' -> GameCommand.Action.DETONATE;
+            case 'v' -> GameCommand.Action.SHIELD;
             case 'p' -> GameCommand.Action.PAUSE;
             default -> GameCommand.Action.INVALID;
         };

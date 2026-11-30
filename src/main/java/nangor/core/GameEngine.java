@@ -23,6 +23,8 @@ public final class GameEngine {
     long now;
     GameState state = GameState.MENU;
     Player player;
+    final List<Player> players = new ArrayList<>();
+    private boolean cooperative, kickEnabled;
     Draco boss;
     final EntityStore<Enemy> enemies = new EntityStore<>();
     final EntityStore<Bomb> bombs = new EntityStore<>();
@@ -37,6 +39,33 @@ public final class GameEngine {
         this.random = java.util.Objects.requireNonNull(random);
         this.clock = java.util.Objects.requireNonNull(clock);
         lastNanos = clock.nanoTime();
+    }
+
+    public void configure(boolean cooperative, boolean kickEnabled) {
+        assertOwner();
+        if (state != GameState.MENU) throw new IllegalStateException("Pilih mode dari menu");
+        this.cooperative = cooperative; this.kickEnabled = kickEnabled;
+    }
+
+    void forPlayer(int index, GameCommand command) {
+        assertOwner();
+        if (state != GameState.PLAYING || index >= players.size()) return;
+        Player actor = players.get(index);
+        if (actor.lives <= 0) return;
+        if (command instanceof GameCommand.Move move) move(actor, move.direction());
+        else if (command instanceof GameCommand.Select select) select(actor, select.type());
+        else if (command == GameCommand.Action.PLACE) place(actor);
+        else if (command == GameCommand.Action.DETONATE) detonateRemote(actor);
+        else if (command == GameCommand.Action.SHIELD && now >= actor.nextShield) {
+            actor.shieldUntil = now + 2000; actor.nextShield = now + 12000;
+            message = "Perisai aktif 2 detik; cooldown 12 detik.";
+        }
+    }
+
+    private void detonateRemote(Player actor) {
+        List<Bomb> remote = bombs.all().stream().filter(b -> b.armed && b.type == BombType.REMOTE && b.owner == actor.id).toList();
+        if (remote.isEmpty()) message = "Tidak ada Remote Bomb aktif.";
+        else detonate(remote);
     }
 
     private void assertOwner() {
@@ -80,14 +109,7 @@ public final class GameEngine {
                 if (state == GameState.PAUSED || state == GameState.WIN || state == GameState.LOSE) reset();
                 else invalid();
             }
-            case PLACE -> { if (state == GameState.PLAYING) place(); }
-            case DETONATE -> {
-                if (state == GameState.PLAYING) {
-                    List<Bomb> remote = bombs.all().stream().filter(b -> b.armed && b.type == BombType.REMOTE && b.owner == player.id).toList();
-                    if (remote.isEmpty()) message = "Tidak ada Remote Bomb aktif.";
-                    else detonate(remote);
-                }
-            }
+            case PLACE, DETONATE, SHIELD -> forPlayer(0, action);
             case INVALID -> invalid();
         }
     }
@@ -98,6 +120,7 @@ public final class GameEngine {
         now = 0; pendingNanos = 0; lastNanos = clock.nanoTime(); nextId = 1; score = 0;
         bombs.clear(); explosions.clear(); enemies.clear(); blocks.clear(); powerUps.clear();
         player = new Player(nextId++, definition.spawn);
+        players.clear(); players.add(player);
         for (int y = 0; y < MapDefinition.HEIGHT; y++) for (int x = 0; x < MapDefinition.WIDTH; x++) {
             Block block = switch (definition.rows.get(y).charAt(x)) {
                 case '#' -> Block.INDESTRUCTIBLE; case 'D' -> Block.DESTRUCTIBLE; case 'R' -> Block.REINFORCED; default -> null;
@@ -107,30 +130,49 @@ public final class GameEngine {
         for (MapDefinition.EnemySpec spec : definition.enemies) enemies.add(new NormalEnemy(nextId++, spec));
         boss = new Draco(nextId++, definition.bossSpawn); enemies.add(boss);
         powerUps.put(definition.remote, PowerUpType.REMOTE);
+        powerUps.putAll(definition.powerUps);
+        if (cooperative) players.add(new Player(nextId++, respawn(player, true)));
         state = GameState.PLAYING; message = "Kalahkan 5 enemy dan Draco, lalu masuk X.";
     }
 
     void move(Direction direction) {
+        move(player, direction);
+    }
+
+    private void move(Player player, Direction direction) {
         assertOwner();
-        if (state != GameState.PLAYING || now < player.nextMove) return;
+        if (state != GameState.PLAYING || player.lives <= 0 || now < player.nextMove) return;
         player.direction = direction;
         Position next = player.position.step(direction);
-        if (!walkable(next) || bombAt(next) != null) return;
-        if (enemyAt(next) != null) { hurtPlayer(); return; }
+        if (!walkable(next) || playerAt(next) != null) return;
+        Bomb obstacle = bombAt(next);
+        if (obstacle != null) {
+            if (!kickEnabled || !bombCanEnter(next.step(direction))) return;
+            obstacle.sliding = direction; obstacle.nextSlide = now + 100;
+            player.nextMove = now + player.moveInterval();
+            message = "Bomb ditendang!"; return;
+        }
+        if (enemyAt(next) != null) { hurtPlayer(player); return; }
         player.nextMove = now + player.moveInterval(); player.position = next;
         PowerUpType power = powerUps.remove(next);
         if (power != null) { player.collect(power); message = "Power-up: " + power; }
     }
 
     void select(BombType type) {
+        select(player, type);
+    }
+
+    private void select(Player player, BombType type) {
         assertOwner();
-        if (state != GameState.PLAYING) return;
+        if (state != GameState.PLAYING || player.lives <= 0) return;
         if (type == BombType.REMOTE && !player.remoteUnlocked) { message = "Ambil r untuk membuka Remote Bomb."; return; }
         player.selected = type; message = "Bomb terpilih: " + type;
     }
 
-    private void place() {
-        if (bombs.size() >= player.bombCapacity) { message = "Kapasitas bomb penuh."; return; }
+    private long occupied(Player player) { return bombs.all().stream().filter(b -> b.owner == player.id).count(); }
+
+    private void place(Player player) {
+        if (occupied(player) >= player.bombCapacity) { message = "Kapasitas bomb penuh."; return; }
         if (!walkable(player.position) || bombAt(player.position) != null || enemyAt(player.position) != null) {
             message = "Tile tidak dapat ditempati bomb."; return;
         }
@@ -144,11 +186,20 @@ public final class GameEngine {
         explosions.removeIf(e -> now >= e.endAt);
         bombs.removeIf(b -> !b.armed && now >= b.releaseAt);
         detonate(bombs.all().stream().filter(b -> b.armed && b.due(now)).toList());
+        for (Bomb bomb : bombs.all()) {
+            if (!bomb.armed || bomb.sliding == null || now < bomb.nextSlide) continue;
+            Position next = bomb.position.step(bomb.sliding);
+            if (!bombCanEnter(next)) bomb.sliding = null;
+            else {
+                bomb.position = next; bomb.nextSlide = now + 100;
+                if (explosions.all().stream().anyMatch(e -> e.tiles.contains(next))) detonate(List.of(bomb));
+            }
+        }
         applyDamage();
-        if (player.lives <= 0) { checkEnd(); return; }
+        if (players.stream().noneMatch(p -> p.lives > 0)) { checkEnd(); return; }
         for (Enemy enemy : enemies.all()) {
             enemy.update(this);
-            if (player.lives <= 0) break;
+            if (players.stream().noneMatch(p -> p.lives > 0)) break;
         }
         applyDamage(); checkEnd();
     }
@@ -187,8 +238,9 @@ public final class GameEngine {
     private void applyDamage() {
         for (Explosion explosion : explosions.all()) {
             if (now >= explosion.endAt) continue;
-            if (explosion.tiles.contains(player.position) && !explosion.damaged.contains(player.id) && hurtPlayer())
-                explosion.damaged.add(player.id);
+            for (Player actor : players)
+                if (explosion.tiles.contains(actor.position) && !explosion.damaged.contains(actor.id) && hurtPlayer(actor))
+                    explosion.damaged.add(actor.id);
             for (Enemy enemy : enemies.all()) {
                 if (!enemy.alive() || !explosion.tiles.contains(enemy.position) || explosion.damaged.contains(enemy.id)) continue;
                 if (enemy instanceof Draco draco && !draco.vulnerable(now)) continue;
@@ -196,45 +248,58 @@ public final class GameEngine {
                 if (!enemy.alive()) { score += enemy.scoreValue; message = enemy instanceof Draco ? "Draco dikalahkan!" : "Enemy dikalahkan! +100"; }
             }
         }
-        if (boss.alive() && boss.stage == Draco.Stage.ACTIVE && boss.pattern != AttackPattern.SWOOP && boss.area.contains(player.position)
-                && !boss.hitPlayer && hurtPlayer()) boss.hitPlayer = true;
+        if (boss.alive() && boss.stage == Draco.Stage.ACTIVE && boss.pattern != AttackPattern.SWOOP)
+            for (Player actor : players) if (boss.area.contains(actor.position)) boss.hit(this, actor);
     }
 
     boolean hurtPlayer() {
+        return hurtPlayer(player);
+    }
+
+    boolean hurtPlayer(Player player) {
         if (player.lives <= 0 || player.invulnerable(now)) return false;
         player.lives--; message = "Deeper terkena serangan. Nyawa: " + player.lives;
         if (player.lives > 0) {
             player.invulnerableUntil = now + 1500;
-            player.position = respawn(); player.nextMove = now;
+            player.position = respawn(player, false); player.nextMove = now;
         }
         return true;
     }
 
-    private Position respawn() {
+    private Position respawn(Player actor, boolean initial) {
         ArrayDeque<Position> queue = new ArrayDeque<>(); Set<Position> visited = new HashSet<>();
         queue.add(definition.spawn); visited.add(definition.spawn);
         while (!queue.isEmpty()) {
             Position p = queue.remove();
-            if (walkable(p) && bombAt(p) == null && enemyAt(p) == null) return p;
+            if (walkable(p) && bombAt(p) == null && enemyAt(p) == null
+                    && players.stream().noneMatch(other -> other != actor && other.lives > 0 && other.position.equals(p))
+                    && (!initial || (!p.equals(actor.position) && !powerUps.containsKey(p) && !p.equals(definition.exit)))) return p;
             for (Direction d : Direction.values()) {
                 Position next = p.step(d);
                 if (walkable(next) && visited.add(next)) queue.add(next);
             }
         }
+        if (initial) throw new IllegalArgumentException("Map co-op memerlukan tile kosong terhubung untuk spawn pemain kedua");
         throw new IllegalStateException("Tidak tersedia tile respawn");
     }
 
     private void checkEnd() {
         if (state != GameState.PLAYING) return;
-        if (player.lives <= 0 || now >= LIMIT) { state = GameState.LOSE; message = player.lives <= 0 ? "Nyawa habis." : "Waktu habis."; }
-        else if (player.position.equals(definition.exit) && enemies.all().stream().noneMatch(Enemy::alive)) {
-            score += player.lives * 100 + secondsLeft() * 10;
+        if (players.stream().noneMatch(p -> p.lives > 0) || now >= LIMIT) { state = GameState.LOSE; message = now >= LIMIT ? "Waktu habis." : "Nyawa habis."; }
+        else if (players.stream().anyMatch(p -> p.lives > 0 && p.position.equals(definition.exit)) && enemies.all().stream().noneMatch(Enemy::alive)) {
+            score += players.stream().mapToInt(p -> p.lives).sum() * 100 + secondsLeft() * 10;
             state = GameState.WIN; message = "Green Garden berhasil diselamatkan!";
         }
     }
 
     int secondsLeft() { return (int) Math.max(0, (LIMIT - now) / 1000); }
     boolean walkable(Position p) { return MapDefinition.inside(p) && !blocks.containsKey(p); }
+    Player playerAt(Position position) { return players.stream().filter(p -> p.lives > 0 && p.position.equals(position)).findFirst().orElse(null); }
+    Player nearestPlayer(Position position) {
+        return players.stream().filter(p -> p.lives > 0)
+                .min(java.util.Comparator.comparingInt(p -> p.position.distance(position))).orElse(player);
+    }
+    private boolean bombCanEnter(Position p) { return walkable(p) && bombAt(p) == null && enemyAt(p) == null && playerAt(p) == null; }
     Bomb bombAt(Position p) { return bombs.all().stream().filter(b -> b.armed && b.position.equals(p)).findFirst().orElse(null); }
     Enemy enemyAt(Position p) { return enemies.all().stream().filter(e -> e.alive() && e.position.equals(p)).findFirst().orElse(null); }
     boolean enemyCanEnter(Position p, Enemy self) {
@@ -267,11 +332,12 @@ public final class GameEngine {
     }
 
     public GameState state() { assertOwner(); return state; }
+    public boolean cooperative() { assertOwner(); return cooperative; }
 
     public GameSnapshot snapshot() {
         assertOwner();
         if (player == null) return new GameSnapshot(state, List.of(), null, List.of(), List.of(), Set.of(), Set.of(), Set.of(),
-                0, 0, 300, message, "WAITING", null, 1, false);
+                0, 0, 300, message, "WAITING", null, 1, false, List.of());
         char[][] grid = new char[MapDefinition.HEIGHT][MapDefinition.WIDTH];
         for (char[] row : grid) java.util.Arrays.fill(row, '.');
         blocks.forEach((p, b) -> grid[p.y()][p.x()] = b.symbol);
@@ -289,11 +355,20 @@ public final class GameEngine {
             enemyViews.add(new GameSnapshot.EnemyView(enemy.id, enemy.position, enemy.health,
                     enemy instanceof Draco ? "DRACO" : "NORMAL", enemy instanceof NormalEnemy n && n.chasing ? "CHASE" : "PATROL"));
         }
-        grid[player.position.y()][player.position.x()] = player.invulnerable(now) ? 'p' : 'P';
+        for (int i = 0; i < players.size(); i++) {
+            Player actor = players.get(i);
+            if (actor.lives > 0) grid[actor.position.y()][actor.position.x()] = i == 0 ? (actor.invulnerable(now) ? 'p' : 'P') : '2';
+        }
         List<String> board = new ArrayList<>(); for (char[] row : grid) board.add(new String(row));
-        return new GameSnapshot(state, board, new GameSnapshot.PlayerView(player.position, player.lives, player.bombCapacity, bombs.size(),
-                player.blastRange, 1 + 0.5 * player.speedLevel, player.selected, player.remoteUnlocked, player.invulnerable(now)),
+        return new GameSnapshot(state, board, view(player),
                 enemyViews, bombs.all().stream().map(b -> new GameSnapshot.BombView(b.position, b.type, b.range, b.armed)).toList(),
-                flames, warning, attack, score, now, secondsLeft(), message, boss.alive() ? boss.stage.name() : "DEFEATED", boss.pattern, boss.phase(), boss.vulnerable(now));
+                flames, warning, attack, score, now, secondsLeft(), message, boss.alive() ? boss.stage.name() : "DEFEATED", boss.pattern, boss.phase(), boss.vulnerable(now),
+                players.stream().map(this::view).toList());
+    }
+
+    private GameSnapshot.PlayerView view(Player actor) {
+        return new GameSnapshot.PlayerView(actor.position, actor.lives, actor.bombCapacity, (int) occupied(actor),
+                actor.blastRange, 1 + 0.5 * actor.speedLevel, actor.selected, actor.remoteUnlocked, actor.invulnerable(now),
+                Math.max(0, actor.nextShield - now));
     }
 }

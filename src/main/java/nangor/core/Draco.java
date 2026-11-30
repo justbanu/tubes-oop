@@ -14,7 +14,7 @@ final class Draco extends Enemy {
     List<Position> swoopPath = List.of();
     Position target;
     long transitionAt, activeStart, activeDuration, vulnerableUntil;
-    boolean hitPlayer;
+    final Set<Long> hitPlayers = new java.util.HashSet<>();
     int swoopSteps;
 
     Draco(long id, Position spawn) { super(id, spawn, 8, 500); }
@@ -25,7 +25,7 @@ final class Draco extends Enemy {
         if (!alive()) return;
         // The arena has no physical gate: attacks activate when Deeper enters its bounds.
         if (stage == Stage.WAITING) {
-            if (game.definition.arena.contains(game.player.position)) begin(game);
+            if (game.players.stream().anyMatch(p -> p.lives > 0 && game.definition.arena.contains(p.position))) begin(game);
             return;
         }
         if (game.now >= transitionAt) {
@@ -45,7 +45,8 @@ final class Draco extends Enemy {
         }
         if (stage == Stage.ACTIVE) {
             moveSwoop(game, false);
-            if (pattern != AttackPattern.SWOOP && area.contains(game.player.position) && !hitPlayer && game.hurtPlayer()) hitPlayer = true;
+            if (pattern != AttackPattern.SWOOP)
+                for (Player player : game.players) if (area.contains(player.position)) hit(game, player);
         }
     }
 
@@ -62,11 +63,12 @@ final class Draco extends Enemy {
     }
 
     void begin(GameEngine game) {
-        List<AttackPattern> choices = eligible(game.player.position);
+        Player player = game.nearestPlayer(position);
+        List<AttackPattern> choices = eligible(player.position);
         pattern = choices.get(game.random.nextInt(choices.size())); previous = pattern;
-        target = game.player.position; direction = Direction.toward(position, target);
+        target = player.position; direction = Direction.toward(position, target);
         stage = Stage.WARNING; transitionAt = game.now + 1000;
-        activeDuration = pattern.duration(phase()); hitPlayer = false; swoopSteps = 0;
+        activeDuration = pattern.duration(phase()); hitPlayers.clear(); swoopSteps = 0;
         Set<Position> tiles = new LinkedHashSet<>();
         List<Position> path = new ArrayList<>();
         if (pattern == AttackPattern.WING_GUST) {
@@ -100,10 +102,15 @@ final class Draco extends Enemy {
         while (swoopSteps < steps) {
             Position p = swoopPath.get(swoopSteps++);
             if (!game.bossCanEnter(p)) { swoopSteps = swoopPath.size(); break; }
-            if (p.equals(game.player.position) && !hitPlayer && game.hurtPlayer()) hitPlayer = true;
+            Player player = game.playerAt(p);
+            if (player != null) hit(game, player);
             // A protected player remains a solid actor.
-            if (p.equals(game.player.position)) { swoopSteps = swoopPath.size(); break; }
+            if (game.playerAt(p) != null) { swoopSteps = swoopPath.size(); break; }
             position = p;
         }
+    }
+
+    void hit(GameEngine game, Player player) {
+        if (!hitPlayers.contains(player.id) && game.hurtPlayer(player)) hitPlayers.add(player.id);
     }
 }

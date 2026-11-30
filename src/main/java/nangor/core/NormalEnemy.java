@@ -18,7 +18,8 @@ final class NormalEnemy extends Enemy {
         if (!alive() || game.now < nextMove) return;
         nextMove = game.now + 700;
         Position next = movement.next(this, game);
-        if (next.equals(game.player.position)) game.hurtPlayer();
+        Player target = game.playerAt(next);
+        if (target != null) game.hurtPlayer(target);
         else if (game.enemyCanEnter(next, this)) position = next;
     }
 }

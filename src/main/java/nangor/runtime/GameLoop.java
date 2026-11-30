@@ -17,7 +17,7 @@ public final class GameLoop {
         engine.pulse();
         for (int i = 0; i < 64; i++) {
             Integer key = input.poll(); if (key == null) break;
-            GameState before = engine.state(); engine.accept(KeyBindings.decode(key, before));
+            GameState before = engine.state(); engine.accept(KeyBindings.decode(key, before, engine.cooperative()));
             if (engine.state() != before) {
                 input.discardUnless(pending -> pending == -1 || pending == 3);
                 break;

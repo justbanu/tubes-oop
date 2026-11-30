@@ -9,6 +9,8 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.LinkedHashMap;
 import java.util.Properties;
 import java.util.Set;
 
@@ -28,11 +30,64 @@ public final class MapDefinition {
     final Position spawn, bossSpawn, exit, remote;
     final List<EnemySpec> enemies;
     final Arena arena;
+    final Map<Position, PowerUpType> powerUps;
 
     private MapDefinition(List<String> rows, Position spawn, Position bossSpawn,
                           Position exit, Position remote, List<EnemySpec> enemies, Arena arena) {
+        this(rows, spawn, bossSpawn, exit, remote, enemies, arena, Map.of());
+    }
+
+    private MapDefinition(List<String> rows, Position spawn, Position bossSpawn,
+                          Position exit, Position remote, List<EnemySpec> enemies, Arena arena,
+                          Map<Position, PowerUpType> powerUps) {
         this.rows = List.copyOf(rows); this.spawn = spawn; this.bossSpawn = bossSpawn;
         this.exit = exit; this.remote = remote; this.enemies = List.copyOf(enemies); this.arena = arena;
+        this.powerUps = Map.copyOf(powerUps);
+    }
+
+    public static MapDefinition custom(List<String> tiles) throws MapValidationException {
+        if (tiles.size() != HEIGHT || tiles.stream().anyMatch(row -> row.length() != WIDTH))
+            throw new MapValidationException("Map harus berukuran 14 x 10 tile");
+        List<String> rows = new ArrayList<>();
+        Map<Position, PowerUpType> items = new LinkedHashMap<>();
+        for (int y = 0; y < HEIGHT; y++) {
+            char[] row = tiles.get(y).toCharArray();
+            for (int x = 0; x < WIDTH; x++) for (PowerUpType type : PowerUpType.values())
+                if (row[x] == type.symbol) { items.put(new Position(x, y), type); row[x] = '.'; break; }
+            rows.add(new String(row));
+        }
+        Properties settings = new Properties();
+        for (int y = 0; y < HEIGHT; y++) for (int x = 0; x < WIDTH; x++) if (rows.get(y).charAt(x) == 'B')
+            settings.setProperty("arena", Math.max(1, x - 2) + "," + Math.max(1, y - 2) + ","
+                    + Math.min(WIDTH - 2, x + 2) + "," + Math.min(HEIGHT - 2, y + 2));
+        Position remote = items.entrySet().stream().filter(e -> e.getValue() == PowerUpType.REMOTE)
+                .map(Map.Entry::getKey).findFirst().orElseThrow(() -> new MapValidationException("Tempatkan Remote (r) pada map"));
+        settings.setProperty("remote", remote.x() + "," + remote.y());
+        int enemy = 0;
+        for (int y = 0; y < HEIGHT; y++) for (int x = 0; x < WIDTH; x++) if (rows.get(y).charAt(x) == 'E') {
+            Position spawn = new Position(x, y), neighbor = null;
+            for (Direction direction : Direction.values()) {
+                Position p = spawn.step(direction);
+                if (inside(p) && ".E".indexOf(rows.get(p.y()).charAt(p.x())) >= 0) { neighbor = p; break; }
+            }
+            if (neighbor == null) throw new MapValidationException("Enemy perlu tile kosong bertetangga untuk patrol");
+            settings.setProperty("enemy." + enemy, (enemy % 2 == 0 ? "CHASE;" : "PATROL;")
+                    + x + "," + y + ";" + neighbor.x() + "," + neighbor.y()); enemy++;
+        }
+        MapDefinition parsed = parse(rows, settings);
+        if (!flood(rows, parsed.spawn, true).containsAll(items.keySet()))
+            throw new MapValidationException("Power-up tidak dapat dicapai");
+        return new MapDefinition(parsed.rows, parsed.spawn, parsed.bossSpawn, parsed.exit, parsed.remote,
+                parsed.enemies, parsed.arena, items);
+    }
+
+    public List<String> editableRows() {
+        List<String> result = new ArrayList<>(rows);
+        Map<Position, PowerUpType> items = new LinkedHashMap<>(powerUps); items.put(remote, PowerUpType.REMOTE);
+        items.forEach((p, type) -> {
+            char[] row = result.get(p.y()).toCharArray(); row[p.x()] = type.symbol; result.set(p.y(), new String(row));
+        });
+        return List.copyOf(result);
     }
 
     public static MapDefinition load(Path directory) throws MapValidationException {

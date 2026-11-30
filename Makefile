@@ -3,7 +3,7 @@ JAVAC ?= javac
 SOURCES := $(shell find src/main/java -name '*.java')
 TESTS := $(shell find src/test/java -name '*.java')
 
-.PHONY: all build run test integration smoke docs clean
+.PHONY: all build run gui test gui-smoke integration smoke docs clean
 all: build
 build: build/nangor-blast.jar
 
@@ -15,6 +15,9 @@ build/nangor-blast.jar: $(SOURCES) config/green-garden.map config/green-garden.p
 run: build
 	$(JAVA) -jar build/nangor-blast.jar
 
+gui: build
+	$(JAVA) -jar build/nangor-blast.jar --gui
+
 build/test-classes/.stamp: build/nangor-blast.jar $(TESTS)
 	mkdir -p build/test-classes
 	$(JAVAC) --release 17 -Xlint:all -Werror -cp build/classes -d build/test-classes $(TESTS)
@@ -25,10 +28,15 @@ test: build/test-classes/.stamp
 	$(JAVA) -ea -cp build/classes:build/test-classes nangor.core.IntegrationTest
 	$(JAVA) -ea -cp build/classes:build/test-classes nangor.core.TerminalRendererTest
 	$(JAVA) -ea -cp build/classes:build/test-classes nangor.core.CampaignTest
+	$(JAVA) -ea -cp build/classes:build/test-classes nangor.core.BonusTest
+	$(JAVA) -ea -Djava.awt.headless=true -cp build/classes:build/test-classes nangor.gui.GuiRenderTest
 
 integration: build/test-classes/.stamp
 	$(JAVA) -ea -cp build/classes:build/test-classes nangor.core.IntegrationTest
 	$(JAVA) -ea -cp build/classes:build/test-classes nangor.core.CampaignTest
+
+gui-smoke: test
+	$(JAVA) -ea -Djava.awt.headless=false -cp build/classes:build/test-classes nangor.gui.GuiSmokeTest
 
 smoke: build
 	python3 scripts/terminal_smoke.py

@@ -6,6 +6,8 @@ abstract class Bomb extends Entity {
     final BombType type;
     boolean armed = true;
     long releaseAt = Long.MAX_VALUE;
+    Direction sliding;
+    long nextSlide;
 
     Bomb(long id, Player player, int range, BombType type) {
         super(id, player.position); owner = player.id; this.range = range; this.type = type;

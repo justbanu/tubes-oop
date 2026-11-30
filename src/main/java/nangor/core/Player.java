@@ -6,10 +6,11 @@ final class Player extends Entity {
     Direction direction = Direction.DOWN;
     BombType selected = BombType.NORMAL;
     long invulnerableUntil, nextMove;
+    long shieldUntil, nextShield;
 
     Player(long id, Position position) { super(id, position); }
     long moveInterval() { return 300L * 2 / (2 + speedLevel); }
-    boolean invulnerable(long now) { return now < invulnerableUntil; }
+    boolean invulnerable(long now) { return now < invulnerableUntil || now < shieldUntil; }
 
     void collect(PowerUpType type) {
         switch (type) {

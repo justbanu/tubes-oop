@@ -11,6 +11,7 @@ import nangor.runtime.GameLoop;
 import nangor.runtime.KeyboardReader;
 import nangor.terminal.RawTerminal;
 import nangor.terminal.TerminalRenderer;
+import nangor.gui.GameWindow;
 
 public final class Main {
     private Main() { }
@@ -22,19 +23,34 @@ public final class Main {
     }
 
     private static void run(String[] args) throws IOException, MapValidationException, InterruptedException {
-        boolean plain = false; Path config = null; long seed = System.nanoTime();
+        boolean plain = false, gui = false, coop = false, kick = false; Path config = null, customMap = null; long seed = System.nanoTime();
         for (int i = 0; i < args.length; i++) {
             switch (args[i]) {
                 case "--plain" -> plain = true;
+                case "--gui" -> gui = true;
+                case "--coop" -> coop = true;
+                case "--kick" -> kick = true;
+                case "--map" -> { if (++i == args.length) throw new IllegalArgumentException("--map memerlukan file"); customMap = Path.of(args[i]); }
                 case "--config" -> { if (++i == args.length) throw new IllegalArgumentException("--config memerlukan direktori"); config = Path.of(args[i]); }
                 case "--seed" -> { if (++i == args.length) throw new IllegalArgumentException("--seed memerlukan angka"); seed = Long.parseLong(args[i]); }
-                case "--help" -> { System.out.println("java -jar build/nangor-blast.jar [--config DIR] [--seed NUMBER] [--plain]"); return; }
+                case "--help" -> { System.out.println("java -jar build/nangor-blast.jar [--gui | --plain] [--coop] [--kick] [--map FILE] [--config DIR] [--seed NUMBER]"); return; }
                 default -> throw new IllegalArgumentException("Opsi tidak dikenal: " + args[i]);
             }
         }
-        MapDefinition map = MapDefinition.load(config);
+        if (gui && plain) throw new IllegalArgumentException("--gui tidak dapat digabung dengan --plain");
+        MapDefinition map = customMap == null ? MapDefinition.load(config) : nangor.gui.MapDraft.load(customMap).validate();
+        if (gui) {
+            if (java.awt.GraphicsEnvironment.isHeadless()) throw new IllegalArgumentException("GUI memerlukan desktop grafis");
+            long selectedSeed = seed; boolean selectedCoop = coop;
+            javax.swing.SwingUtilities.invokeLater(() -> {
+                GameWindow window = new GameWindow(map, selectedSeed);
+                window.setModes(selectedCoop, true); window.setVisible(true);
+            });
+            return;
+        }
         Thread.currentThread().setName("game-owner");
         GameEngine engine = new GameEngine(map, new Random(seed), System::nanoTime);
+        engine.configure(coop, kick);
         CommandQueue<Integer> queue = new CommandQueue<>(256);
         Thread keyboard = new Thread(new KeyboardReader(System.in, queue), "keyboard-reader");
         keyboard.setDaemon(true);

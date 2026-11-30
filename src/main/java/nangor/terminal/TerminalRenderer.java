@@ -24,6 +24,8 @@ public final class TerminalRenderer implements Renderer {
              .append("  WASD / panah  Gerak                 B / Spasi  Pasang bomb\n")
              .append("  1 Normal      2 / E Pumped          3 Remote (setelah ambil r)\n")
              .append("  Q Detonate    P Pause    Saat jeda: P lanjut, R restart, M menu, Q keluar\n\n")
+             .append("  V Perisai (2 dtk; cooldown 12 dtk). --kick: gerak ke arah bomb.\n")
+             .append("  --coop: P2 panah, Enter bomb, J/K/L jenis, / remote, C perisai.\n\n")
              .append("BOMB DAN BOSS\n")
              .append("  Normal: 3 dtk. Pumped: 4,5 dtk, jangkauan +2, merusak R.\n")
              .append("  Remote: ambil r, lalu Q untuk meledakkan semua bomb remote.\n")
@@ -47,6 +49,12 @@ public final class TerminalRenderer implements Renderer {
             b.append(String.format("Bomb %-6s %d/%d  |  Api %d  |  Speed %.1fx  |  Remote %s%n",
                     p.selected(), p.occupiedSlots(), p.capacity(), p.range(), p.speed(),
                     p.remote() ? "siap" : "terkunci"));
+            if (s.players().size() == 2) {
+                var second = s.players().get(1);
+                b.append(String.format("P2 Nyawa %d | %s %d/%d | Api %d | Remote %s%n", second.lives(), second.selected(),
+                        second.occupiedSlots(), second.capacity(), second.range(), second.remote() ? "siap" : "terkunci"));
+                b.append("P2: panah gerak | Enter bomb | J/K/L jenis | / remote | C perisai\n");
+            }
             b.append('\n');
             b.append("    ");
             for (int x = 1; x <= 14; x++) b.append(String.format("%02d ", x));

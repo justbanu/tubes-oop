@@ -1,6 +1,6 @@
 # Nangor Blast: Green Garden (Map A)
 
-Game Java CLI untuk satu pemain, berdasarkan seluruh 61 halaman **Copy of IF2010 Spesifikasi Tugas Besar.pdf**, versi 1.0. Layout 14 x 10 disalin dari halaman 39, aturan Draco dari halaman 30. Hanya map A yang diimplementasikan. Mekanisme lingkungannya adalah Reinforced Block; gate, air, lava, es, dan laser bukan bagian map A.
+Game Java dengan GUI Swing dan mode terminal, untuk satu pemain atau dua pemain co-op. Layout Map A 14 x 10 disalin dari halaman 39 spesifikasi, aturan Draco dari halaman 30. Bonus B01-B05 dan BXX tersedia; lihat [panduan bonus](BONUSES.md). Mekanisme lingkungan Map A adalah Reinforced Block; gate, air, lava, es, dan laser bukan bagian map A.
 
 ## Build dan jalankan
 
@@ -8,6 +8,7 @@ Kebutuhan: JDK 17 atau lebih baru, `make`, dan terminal POSIX (macOS/Linux/WSL) 
 
 ```sh
 make build
+make gui          # GUI Swing, termasuk Map Maker dan pilihan co-op
 make run
 # Atau jalankan JAR dari direktori mana pun:
 java -jar /path/ke/TubesOOP/build/nangor-blast.jar
@@ -15,6 +16,9 @@ java -jar /path/ke/TubesOOP/build/nangor-blast.jar
 # Reproduksi random dan muat konfigurasi eksternal:
 java -jar build/nangor-blast.jar --seed 17 --config config
 java -jar build/nangor-blast.jar --help
+java -jar build/nangor-blast.jar --gui --coop
+java -jar build/nangor-blast.jar --coop --kick
+java -jar build/nangor-blast.jar --gui --map custom-garden.map
 ```
 
 JAR menyertakan konfigurasi bawaan. `--config DIR` memuat `green-garden.map` dan `green-garden.properties` dari direktori tersebut; file yang hilang/invalid menghasilkan pesan kesalahan dan exit code 1. Jangan mengubah susunan map yang dikumpulkan.
@@ -59,7 +63,12 @@ Power-up: `+` kapasitas (maksimal 3), `f` jangkauan (maksimal 5), `s` kecepatan 
 | F07 Map A | Berjalan | perbandingan 140 tile terhadap PDF; campaign asli mencapai exit |
 | F08 Score | Berjalan | 100/enemy, 500/Draco; bonus WIN sekali; LOSE tanpa bonus |
 | F09 Game Flow | Berjalan | menu/help/input invalid/PLAYING/PAUSED/WIN/LOSE/restart/menu/exit |
-| Bonus | Tidak dikerjakan | Prioritas pada fitur wajib; tidak ada GUI, bomb kick, map maker, multiplayer |
+| B01 GUI | Diimplementasikan | SwingRenderer, GameWindow; native GUI smoke dan render 3 ukuran |
+| B02 Bomb Kick | Diimplementasikan | Slide 100 ms/tile, collision, fuse tetap, chain reaction, pause |
+| B03 Map Maker | Diimplementasikan | Edit tile/pickup, undo, validasi, simpan/muat, pakai map |
+| B04 Local Multiplayer | Diimplementasikan | Kontrol simultan GUI, status/power-up/bomb personal, skor/timer bersama |
+| B05 Design Pattern | 5 pola | Strategy, Factory Method, Command, Adapter, Memento; alasan di BONUSES.md |
+| BXX Kreativitas | Diimplementasikan | Perisai aktif 2 detik, cooldown 12 detik per pemain |
 
 ## Pengujian
 
@@ -67,6 +76,7 @@ Power-up: `+` kapasitas (maksimal 3), `f` jangkauan (maksimal 5), `s` kecepatan 
 make test          # RulesTest + IntegrationTest + CampaignTest
 make integration   # alur menu/LOSE dan campaign WIN
 make smoke         # keyboard nyata melalui pseudo-terminal POSIX, perlu Python 3
+make gui-smoke     # membuka jendela Swing sementara, menguji dialog/kontrol/WIN/LOSE
 ```
 
 Hasil yang telah dijalankan pada macOS, OpenJDK 25.0.3 (kompilasi `--release 17`):
@@ -149,4 +159,7 @@ Folder awal tidak memiliki `.git`. Tidak ada commit, push, undangan asisten, pub
 - Real-time terminal diverifikasi pada macOS POSIX, belum pada Linux/WSL atau Windows native; butuh terminal ANSI dan `stty`.
 - Pengujian campaign memakai satu seed yang direproduksi, bukan penelusuran seluruh kombinasi random atau uji kenyamanan oleh manusia.
 - Identitas, kontribusi nyata anggota, riwayat pengembangan kelompok, dokumentasi asistensi, dan repository/release pengumpulan belum tersedia.
-- Bonus tidak diimplementasikan. Tidak ada fitur wajib map A yang sengaja ditinggalkan sebagai stub.
+- GUI memerlukan desktop grafis dan Java dengan modul java.desktop; runtime tidak memakai dependency eksternal.
+- Map Maker memvalidasi keterjangkauan, bukan membuktikan kemenangan dalam 300 detik. Rute enemy dan arena Draco dibuat otomatis. Undo menyimpan 100 edit terakhir.
+- PDF buklet/diagram lokal yang dibuat sebelum branch bonus belum diregenerasi; dokumentasi bonus terbaru ada di BONUSES.md.
+- Uji co-op memakai clock/fixture dan callback GUI; kenyamanan dua pemain manusia serta keyboard ghosting belum diuji.
