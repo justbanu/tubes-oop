@@ -63,7 +63,10 @@ public final class GuiSmokeTest {
             edt(() -> {
                 capture(window, "menu"); window.setSize(820, 760); window.validate(); capture(window, "menu-minimum");
                 window.setSize(980, 880); window.validate(); click(window, "Dua pemain (co-op)");
-                click(window, "Bomb Kick"); click(window, "Bomb Kick"); click(window, "Map asli");
+                click(window, "Bomb Kick"); click(window, "Bomb Kick"); click(window, "Reset");
+                var coOp = (javax.swing.JCheckBox) field("coop");
+                check(coOp.getFont().getFamily().equals("Pixelify Sans") && coOp.getIcon() != null && coOp.getSelectedIcon() != null,
+                        "menu has pixel font and PNG checkbox states");
             });
             dialog(() -> click(window, "Cara bermain"), dialog -> click(dialog, "OK"));
             editor();
@@ -108,7 +111,10 @@ public final class GuiSmokeTest {
                 capture(window, "lose"); click(window, "Ulangi"); check(engine().state() == GameState.PLAYING, "restart after loss");
                 replayWin(map); capture(window, "win"); click(window, "Ulangi");
                 check(engine().state() == GameState.PLAYING, "restart after campaign win");
-                click(window, "Menu"); click(window, "Keluar"); check(!window.isDisplayable(), "exit button");
+                click(window, "Menu"); click(window, "Kembali");
+                IntroScreen intro = (IntroScreen) field("intro"); check(intro.isShowing(), "menu returns to intro");
+                long now = System.nanoTime(); intro.advance(now); intro.advance(now + 2_000_000_000L);
+                click(window, "Keluar"); check(!window.isDisplayable(), "exit after returning to intro");
             });
             edt(() -> {
                 window = new GameWindow(map, 17); window.setVisible(true);

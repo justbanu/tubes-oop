@@ -23,7 +23,7 @@ java -jar build/nangor-blast.jar --gui --map custom-garden.map
 
 JAR menyertakan konfigurasi bawaan. `--config DIR` memuat `green-garden.map` dan `green-garden.properties` dari direktori tersebut; file yang hilang/invalid menghasilkan pesan kesalahan dan exit code 1. Jangan mengubah susunan map yang dikumpulkan.
 
-GUI memakai 27 PNG dari `assets/`: dua aset intro, background dan logo menu, sprite arena/karakter/bomb,
+GUI memakai 31 PNG dari `assets/`: dua aset intro, background/logo/papan pengaturan/checkbox menu, sprite arena/karakter/bomb,
 efek ledakan/serangan/shield, serta lima power-up. Map Maker dan legenda memakai aset yang sama.
 PNG ikut disertakan dalam JAR oleh Makefile dan konfigurasi resource Maven.
 Untuk mengganti desain, timpa PNG dengan nama yang sama, jalankan `make build`, lalu tutup dan buka
@@ -42,6 +42,9 @@ Logo Nangor Blast berada di atas tombol Mulai; tombol Keluar dengan style yang s
 Tab berpindah antar tombol; Enter menjalankan tombol yang terfokus. Keluar menutup jendela dan timer GUI.
 Setelah Mulai dipilih, intro fade-out ke hitam selama 0,4 detik, kemudian menu fade-in selama
 0,9 detik. Mouse dan keyboard ditahan oleh overlay transisi; kontrol menu aktif lagi setelah fade selesai.
+Menu menggunakan tombol kayu vertikal: Mulai permainan, Map Maker, Cara bermain, Kembali.
+Pengaturan map, Reset, co-op, dan Bomb Kick berada pada papan terpisah dengan checkbox PNG.
+Kembali memutar ulang intro; Keluar tersedia pada intro. Pilihan map dan mode tetap dipertahankan.
 
 `make clean` membersihkan hasil build. `pom.xml` juga disediakan untuk impor IDE/Maven; jalur build dan pengujian yang telah diverifikasi adalah Makefile. `mvn package` bukan pengganti `make test`: suite pengujian ini memakai runner Java mandiri.
 

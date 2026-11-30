@@ -22,13 +22,14 @@ public final class GuiRenderTest {
     public static void main(String[] args) throws Exception {
         MapDefinition map = MapDefinition.load(Path.of("config"));
         GameAssets.preload();
-        if (GameAssets.NAMES.size() != 27) throw new AssertionError("expected all 27 supplied PNGs");
+        if (GameAssets.NAMES.size() != 31) throw new AssertionError("expected all 31 supplied PNGs");
         for (String name : GameAssets.NAMES) {
             if (!GameAssets.class.getResource("/assets/" + name + ".png").toString().startsWith("jar:"))
                 throw new AssertionError("asset must load from packaged JAR: " + name);
             BufferedImage image = GameAssets.image(name);
             if (image.getWidth() <= 0 || image.getHeight() <= 0) throw new AssertionError("empty asset: " + name);
-            if (!name.equals("logo") && !name.endsWith("-background") && !name.equals("intro-button") && Math.max(image.getWidth(), image.getHeight()) > 256)
+            if (!name.equals("logo") && !name.endsWith("-background") && !name.equals("intro-button")
+                    && !name.startsWith("menu-") && Math.max(image.getWidth(), image.getHeight()) > 256)
                 throw new AssertionError("unbounded sprite cache: " + name);
             if (image != GameAssets.image(name)) throw new AssertionError("asset not cached: " + name);
         }
@@ -62,8 +63,32 @@ public final class GuiRenderTest {
                 throw new AssertionError("menu/HUD/button/focus contrast");
             effects(engine.snapshot());
             gallery();
+            menuStyle();
         });
-        System.out.println("GuiRenderTest: PASS 27 PNGs from JAR, bounded cache, crop/scale, co-op render at 3 sizes, explosion orientation, shield/effect layers and measured UI contrast");
+        System.out.println("GuiRenderTest: PASS 31 PNGs from JAR, bounded cache, crop/scale, co-op render at 3 sizes, explosion orientation, shield/effect layers and measured UI contrast");
+    }
+    private static void menuStyle() {
+        var button = GameTheme.woodenButton("Mulai permainan", () -> { });
+        button.setFont(GameAssets.font(24f)); button.setSize(360, 80);
+        for (boolean hover : new boolean[]{false, true}) {
+            button.getModel().setRollover(hover);
+            BufferedImage frame = new BufferedImage(360, 80, BufferedImage.TYPE_INT_ARGB);
+            var frameGraphics = frame.createGraphics(); button.paint(frameGraphics); frameGraphics.dispose();
+            save(frame, hover ? "menu-button-hover" : "menu-button-normal");
+            BufferedImage art = new BufferedImage(360, 80, BufferedImage.TYPE_INT_ARGB);
+            var g = art.createGraphics(); GameAssets.draw(g, hover ? "menu-button-hover" : "intro-button", 0, 0, 360, 76); g.dispose();
+            var metrics = button.getFontMetrics(button.getFont());
+            int width = metrics.stringWidth(button.getText()), baseline = (80 + metrics.getAscent() - metrics.getDescent()) / 2;
+            double minimum = 21;
+            for (int y = baseline - metrics.getAscent(); y <= baseline; y++)
+                for (int x = (360 - width) / 2; x < (360 + width) / 2; x++)
+                    minimum = Math.min(minimum, contrast(hover ? Color.WHITE : button.getForeground(), new Color(art.getRGB(x, y))));
+            if (minimum < 4.5) throw new AssertionError("wooden button contrast hover=" + hover + ": " + minimum);
+        }
+        BufferedImage panel = new BufferedImage(360, 220, BufferedImage.TYPE_INT_ARGB);
+        var g = panel.createGraphics(); GameAssets.draw(g, "menu-settings-panel", 0, 0, 360, 220); g.dispose();
+        for (int y = 35; y < 180; y++) for (int x = 45; x < 315; x++)
+            if (contrast(GameTheme.PAPER, new Color(panel.getRGB(x, y))) < 4.5) throw new AssertionError("settings text contrast");
     }
     private static void effects(GameSnapshot base) {
         Set<Position> flames = Set.of(new Position(3, 3), new Position(2, 3), new Position(4, 3), new Position(3, 2), new Position(3, 4));

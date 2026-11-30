@@ -8,7 +8,7 @@ Arena menjadi fokus. HUD dan kontrol berada di atas/bawah agar kedua pemain dapa
 menutupi jalur. Layout mengikuti rasio 14:10 dan mengecil saat jendela diubah ukurannya.
 Menu dan footer memakai alur kiri ke kanan dengan whitespace sebagai pemisah keputusan.
 
-Identitas berasal dari 27 PNG buatan pengguna di assets/: taman berumput, batu berlumut, peti kayu,
+Identitas berasal dari 31 PNG buatan pengguna di assets/: taman berumput, batu berlumut, peti kayu,
 penjelajah chibi, jamur enemy, naga Draco, dan efek pixel art. Menu memakai background gerbang kebun
 serta logo pengguna. Background diisi dengan rasio terjaga dan diikat ke sisi kanan agar Draco tetap terlihat.
 Logo dan panel kontrol ditempatkan di kiri agar tidak menutupi naga pada background.
@@ -34,7 +34,13 @@ atau aset baru yang dihasilkan pada perubahan ini.
 Papan intro diperbarui oleh pengguna menjadi kayu lebih gelap. Caption kini memakai Pixelify Sans
 Regular 28 pt dari file lokal, tanpa bold sintetis, dengan warna krem #FFF4D7. Typeface pixel ini
 menyamakan karakter tulisan dengan ilustrasi pixel art. Kontras diukur pada area PNG di bawah teks;
-hover/fokus mengikuti warna caption. Font UI menu/game lainnya tetap mempertahankan setelan sebelumnya.
+Hover/fokus memakai caption putih; font menu memakai Pixelify Sans, sedangkan font HUD/game tetap.
+
+Menu memakai empat tombol kayu vertikal dengan ukuran 360x80 px dan logo 360x144 px di atasnya.
+Papan pengaturan 360x220 px menampung map aktif, Reset, co-op, dan Bomb Kick di bawah tombol.
+Layout ini mengganti panel krem besar dan menjaga gerbang/Draco pada sisi kanan tetap terlihat.
+Checkbox PNG memberi status berbentuk centang selain perubahan warna. Kembali mengulang intro;
+Keluar tetap berada pada intro. Tidak ada aset baru yang dihasilkan dari luar file pengguna.
 
 Intro menampilkan logo.png di atas Mulai Permainan, lalu Keluar di bawahnya. Susunan vertikal
 dipusatkan sebagai satu kelompok dengan jarak 20 px dari logo ke Mulai dan 8 px antar tombol.

@@ -45,37 +45,21 @@ final class IntroScreen extends JPanel {
     }
 
     private JButton woodenButton(String text, Runnable action) {
-        JButton button = new JButton(text) {
-            @Override protected void paintComponent(Graphics graphics) {
-                Graphics2D g = (Graphics2D) graphics.create();
-                try {
-                    int offset = getModel().isPressed() ? 2 : 0;
-                    GameAssets.draw(g, "intro-button", 0, offset, getWidth(), getHeight() - 4);
-                    g.setFont(getFont()); g.setColor(getForeground());
-                    int width = g.getFontMetrics().stringWidth(getText());
-                    int x = (getWidth() - width) / 2, y = (getHeight() + g.getFontMetrics().getAscent() - g.getFontMetrics().getDescent()) / 2 + offset;
-                    g.drawString(getText(), x, y);
-                    if (hasFocus() || getModel().isRollover()) {
-                        g.fillRect(x, y + 5, width, 2);
-                        g.fillPolygon(new int[]{x - 20, x - 12, x - 20}, new int[]{y - 14, y - 8, y - 2}, 3);
-                    }
-                } finally { g.dispose(); }
-            }
-        };
-        button.setFont(GameAssets.font(28f)); button.setForeground(new Color(0xFFF4D7));
-        button.setPreferredSize(new Dimension(440, 100));
-        button.setOpaque(false); button.setContentAreaFilled(false); button.setBorder(BorderFactory.createEmptyBorder());
-        button.setFocusPainted(false); button.setRolloverEnabled(true);
-        button.setCursor(java.awt.Cursor.getPredefinedCursor(java.awt.Cursor.HAND_CURSOR));
-        button.setEnabled(false); button.setVisible(false);
-        button.addActionListener(event -> {
-            if (button.isEnabled()) { start.setEnabled(false); exit.setEnabled(false); action.run(); }
+        JButton button = GameTheme.woodenButton(text, () -> {
+            start.setEnabled(false); exit.setEnabled(false); action.run();
         });
+        button.setEnabled(false); button.setVisible(false);
         return button;
     }
 
     JButton button() { return start; }
     JButton exitButton() { return exit; }
+
+    void reset() {
+        started = false; backgroundAlpha = 0; buttonAlpha = 0;
+        start.setEnabled(false); exit.setEnabled(false); start.setVisible(false); exit.setVisible(false);
+        revalidate(); repaint();
+    }
 
     void advance(long now) {
         if (start.isEnabled()) return;

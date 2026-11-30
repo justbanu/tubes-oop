@@ -14,6 +14,35 @@ final class GameTheme {
     static final Color PAPER = new Color(0xFFF4D7), INK = new Color(0x253629), FOREST = new Color(0x27513B);
     private GameTheme() { }
 
+    @SuppressWarnings("serial")
+    static JButton woodenButton(String text, Runnable action) {
+        JButton button = new JButton(text) {
+            @Override protected void paintComponent(Graphics graphics) {
+                Graphics2D g = (Graphics2D) graphics.create();
+                try {
+                    int offset = getModel().isPressed() ? 2 : 0;
+                    boolean highlight = hasFocus() || getModel().isRollover();
+                    GameAssets.draw(g, highlight ? "menu-button-hover" : "intro-button", 0, offset, getWidth(), getHeight() - 4);
+                    g.setFont(getFont()); g.setColor(highlight ? Color.WHITE : getForeground());
+                    int width = g.getFontMetrics().stringWidth(getText());
+                    int x = (getWidth() - width) / 2;
+                    int y = (getHeight() + g.getFontMetrics().getAscent() - g.getFontMetrics().getDescent()) / 2 + offset;
+                    g.drawString(getText(), x, y);
+                    if (highlight) {
+                        g.fillRect(x, y + 5, width, 2);
+                        g.fillPolygon(new int[]{x - 16, x - 10, x - 16}, new int[]{y - 12, y - 7, y - 2}, 3);
+                    }
+                } finally { g.dispose(); }
+            }
+        };
+        button.setFont(GameAssets.font(28f)); button.setForeground(PAPER);
+        button.setPreferredSize(new java.awt.Dimension(440, 100));
+        button.setOpaque(false); button.setContentAreaFilled(false); button.setBorder(BorderFactory.createEmptyBorder());
+        button.setFocusPainted(false); button.setRolloverEnabled(true);
+        button.setCursor(java.awt.Cursor.getPredefinedCursor(java.awt.Cursor.HAND_CURSOR));
+        button.addActionListener(event -> action.run()); return button;
+    }
+
     static void button(JButton button) {
         button.setForeground(INK); button.setBackground(PAPER); button.setRolloverEnabled(true);
         button.setFont(button.getFont().deriveFont(java.awt.Font.BOLD, 14f));

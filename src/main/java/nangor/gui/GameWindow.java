@@ -96,46 +96,55 @@ public final class GameWindow extends JFrame {
                 graphics.drawImage(background, getWidth() - width, (getHeight() - height) / 2, width, height, null);
             }
         };
-        JPanel content = new JPanel(); content.setOpaque(false); content.setLayout(new BoxLayout(content, BoxLayout.Y_AXIS));
-        JLabel title = new JLabel(GameAssets.icon("logo", 420, 168)); title.getAccessibleContext().setAccessibleName("Nangor Blast");
-        content.add(title); content.add(Box.createVerticalStrut(12));
-        JPanel controls = new JPanel(); controls.setLayout(new BoxLayout(controls, BoxLayout.Y_AXIS));
-        controls.setBackground(GameTheme.PAPER); controls.setForeground(GameTheme.INK);
-        controls.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(GameTheme.FOREST, 2),
-                BorderFactory.createEmptyBorder(18, 20, 18, 20)));
-        JLabel heading = new JLabel("Green Garden / Draco"); heading.setFont(heading.getFont().deriveFont(Font.BOLD, 19f));
-        controls.add(heading); controls.add(Box.createVerticalStrut(8));
-        controls.add(new JLabel("<html>Kalahkan lima enemy dan Draco, lalu capai X<br>sebelum waktu 300 detik habis.</html>"));
-        controls.add(Box.createVerticalStrut(12)); controls.add(mapLabel);
-        coop.setOpaque(false); kick.setOpaque(false); controls.add(coop); controls.add(kick);
-        controls.add(Box.createVerticalStrut(12));
-        JPanel actions = new JPanel(); actions.setOpaque(false); actions.setLayout(new BoxLayout(actions, BoxLayout.Y_AXIS));
-        JButton play = button(actions, "Mulai permainan", this::start);
-        play.setBackground(GameTheme.FOREST); play.setForeground(GameTheme.PAPER);
-        play.setMaximumSize(new Dimension(Integer.MAX_VALUE, 44)); actions.add(Box.createVerticalStrut(8));
-        JPanel maps = new JPanel(new java.awt.GridLayout(1, 2, 8, 0)); maps.setOpaque(false);
-        button(maps, "Map Maker", () -> new MapEditor(this, this.map, chosen -> {
-            this.map = chosen; mapLabel.setText("Map: kreasi pemain");
-        }).setVisible(true));
-        button(maps, "Map asli", () -> { this.map = original; mapLabel.setText("Map: Green Garden asli"); });
-        actions.add(maps); actions.add(Box.createVerticalStrut(8));
-        JPanel more = new JPanel(new java.awt.GridLayout(1, 2, 8, 0)); more.setOpaque(false);
-        button(more, "Cara bermain", this::help); button(more, "Keluar", this::dispose); actions.add(more);
-        for (java.awt.Component component : actions.getComponents())
-            if (component instanceof javax.swing.JComponent child) child.setAlignmentX(java.awt.Component.LEFT_ALIGNMENT);
-        controls.add(actions); controls.add(Box.createVerticalStrut(12));
-        JLabel shield = new JLabel("Perisai 2 detik / cooldown 12 detik", GameAssets.icon("shield", 26, 26), JLabel.LEFT);
-        controls.add(shield);
-        for (java.awt.Component component : controls.getComponents()) {
-            component.setForeground(GameTheme.INK);
+        JPanel content = new JPanel(new java.awt.GridBagLayout()); content.setOpaque(false);
+        java.awt.GridBagConstraints row = new java.awt.GridBagConstraints(); row.gridx = 0; row.gridy = 0;
+        row.insets = new java.awt.Insets(0, 0, 8, 0);
+        JLabel title = new JLabel(GameAssets.icon("logo", 360, 144)); title.getAccessibleContext().setAccessibleName("Nangor Blast");
+        content.add(title, row);
+        java.util.List<JButton> actions = java.util.List.of(
+                GameTheme.woodenButton("Mulai permainan", this::start),
+                GameTheme.woodenButton("Map Maker", () -> new MapEditor(this, this.map, chosen -> {
+                    this.map = chosen; mapLabel.setText("Map: kreasi pemain");
+                }).setVisible(true)),
+                GameTheme.woodenButton("Cara bermain", this::help),
+                GameTheme.woodenButton("Kembali", () -> {
+                    held.clear(); pressed.clear(); intro.reset(); cards.show(screens, "intro");
+                }));
+        for (JButton action : actions) {
+            row.gridy++; row.insets = new java.awt.Insets(0, 0, 2, 0);
+            action.setPreferredSize(new Dimension(360, 80)); action.setFont(GameAssets.font(24f)); content.add(action, row);
+        }
+        JPanel settings = new JPanel() {
+            @Override protected void paintComponent(java.awt.Graphics graphics) {
+                super.paintComponent(graphics);
+                GameAssets.draw((java.awt.Graphics2D) graphics, "menu-settings-panel", 0, 0, getWidth(), getHeight());
+            }
+        };
+        settings.setOpaque(false); settings.setLayout(new BoxLayout(settings, BoxLayout.Y_AXIS));
+        settings.setPreferredSize(new Dimension(360, 220)); settings.setBorder(BorderFactory.createEmptyBorder(28, 28, 24, 28));
+        JLabel heading = new JLabel("Pengaturan"); heading.setFont(GameAssets.font(24f)); settings.add(heading);
+        settings.add(Box.createVerticalStrut(6));
+        JPanel mapRow = new JPanel(new BorderLayout(4, 0)); mapRow.setOpaque(false);
+        mapLabel.setFont(GameAssets.font(18f)); mapLabel.setForeground(GameTheme.PAPER); mapRow.add(mapLabel, BorderLayout.CENTER);
+        JButton reset = GameTheme.woodenButton("Reset", () -> { this.map = original; mapLabel.setText("Map: Green Garden asli"); });
+        reset.setToolTipText("Kembali ke map Green Garden bawaan"); reset.setFont(GameAssets.font(16f));
+        reset.setPreferredSize(new Dimension(76, 32)); mapRow.add(reset, BorderLayout.EAST);
+        mapRow.setMaximumSize(new Dimension(Integer.MAX_VALUE, 36)); settings.add(mapRow); settings.add(Box.createVerticalStrut(6));
+        for (JCheckBox option : new JCheckBox[]{coop, kick}) {
+            option.setFont(GameAssets.font(20f)); option.setForeground(GameTheme.PAPER); option.setOpaque(false);
+            option.setIcon(GameAssets.icon("checkbox-off", 28, 28)); option.setSelectedIcon(GameAssets.icon("checkbox-on", 28, 28));
+            option.setRolloverIcon(option.getIcon()); option.setRolloverSelectedIcon(option.getSelectedIcon());
+            option.setCursor(java.awt.Cursor.getPredefinedCursor(java.awt.Cursor.HAND_CURSOR));
+            settings.add(option);
+        }
+        for (java.awt.Component component : settings.getComponents()) {
+            component.setForeground(GameTheme.PAPER);
             if (component instanceof javax.swing.JComponent child) child.setAlignmentX(java.awt.Component.LEFT_ALIGNMENT);
         }
-        content.add(controls);
-        for (java.awt.Component component : content.getComponents())
-            if (component instanceof javax.swing.JComponent child) child.setAlignmentX(java.awt.Component.CENTER_ALIGNMENT);
+        row.gridy++; row.insets = new java.awt.Insets(6, 0, 0, 0); content.add(settings, row);
         java.awt.GridBagConstraints constraints = new java.awt.GridBagConstraints();
         constraints.weightx = 1; constraints.weighty = 1; constraints.anchor = java.awt.GridBagConstraints.WEST;
-        constraints.insets = new java.awt.Insets(16, 40, 16, 24); outer.add(content, constraints); return outer;
+        constraints.insets = new java.awt.Insets(8, 40, 8, 24); outer.add(content, constraints); return outer;
     }
 
     private JPanel game() {

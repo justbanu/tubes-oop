@@ -14,10 +14,10 @@ Legenda grafis, label HUD, nama sel editor, dan petunjuk menjelaskan objek tanpa
 Semua perubahan engine terjadi pada Swing EDT; timer GUI menjalankan
 `pulse()` dan merender snapshot immutable. Kehilangan fokus atau membuka petunjuk menjeda permainan.
 
-`gui/GameAssets.java` memuat 27 gambar dari resource JAR. Background dan logo dipakai pada menu;
+`gui/GameAssets.java` memuat 31 gambar dari resource JAR. Background dan logo dipakai pada menu;
 arena, Map Maker, HUD, legenda, dan petunjuk menggunakan sprite yang sama.
 Gambar dengan alpha dipangkas ke batas konten dalam memori. Cache menyimpan sprite maksimal 256 px,
-logo/tombol intro maksimal 1000 px, dan background maksimal 1920 px. Skala pixel art menggunakan nearest-neighbor.
+logo/tombol intro/aset menu maksimal 1000 px, dan background maksimal 1920 px. Skala pixel art menggunakan nearest-neighbor.
 PNG asli tidak ditimpa. Semua aset wajib tersedia; startup GUI melaporkan aset yang gagal dimuat.
 Makefile dan Maven mengemas hanya `assets/*.png`, sehingga metadata `.DS_Store` tidak ikut masuk JAR.
 
@@ -54,6 +54,16 @@ Makefile dan Maven menyertakan TTF/OTF serta teks lisensi di `assets/font` ke re
 https://raw.githubusercontent.com/google/fonts/main/ofl/pixelifysans/OFL.txt
 IntroScreenTest memeriksa family font yang benar, cakupan karakter tulisan, resource font/lisensi
 di JAR, dan kontras teks pada area papan PNG baru yang lebih gelap.
+
+Menu memakai empat tombol kayu vertikal: Mulai permainan, Map Maker, Cara bermain, Kembali.
+Font menu memakai Pixelify Sans; teks tujuan/perisai tetap tersedia di Cara bermain, sehingga
+tidak memenuhi panel menu. Papan `menu-settings-panel.png` memuat map aktif dan tombol Reset,
+co-op, dan Bomb Kick. Checkbox memakai `checkbox-off.png` dan `checkbox-on.png`; status tetap
+berasal dari JCheckBox native. Reset mengembalikan map awal. Kembali mengulang intro tanpa
+menghapus pilihan map/mode, dan Keluar tetap tersedia di intro.
+Renderer papan dipakai bersama oleh intro dan menu melalui GameTheme.woodenButton; hover/fokus
+memakai `menu-button-hover.png` dan caption putih, normal memakai `intro-button.png` dan caption krem.
+GuiRenderTest memeriksa kontras normal/hover serta area teks pada papan pengaturan.
 
 ## Kontrol GUI
 
@@ -147,7 +157,7 @@ Implementasi memakai clock simulasi yang sama pada `Player` dan command `SHIELD`
 ## Verifikasi
 
 - `make test`: RulesTest, IntegrationTest, TerminalRendererTest, CampaignTest, BonusTest, GuiRenderTest.
-- GuiRenderTest memverifikasi semua 27 PNG berasal dari JAR, cache, orientasi ledakan, efek/shield,
+- GuiRenderTest memverifikasi semua 31 PNG berasal dari JAR, cache, orientasi ledakan, efek/shield,
   kontras teks UI, serta render pada tiga ukuran. Fixture efek dan galeri aset ditulis ke `build/gui/`.
 - IntroScreenTest memakai waktu deterministik untuk memeriksa layar hitam, fade background/tombol,
   penolakan klik awal, kontras teks pada PNG, klik menuju menu, dan resize pada tiga ukuran.
