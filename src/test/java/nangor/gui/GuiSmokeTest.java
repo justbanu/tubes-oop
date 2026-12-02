@@ -81,6 +81,19 @@ public final class GuiSmokeTest {
                 key(KeyEvent.VK_D, true); key(KeyEvent.VK_UP, true);
                 check(!engine().snapshot().players().get(0).position().equals(new Position(1, 1)), "P1 held movement");
                 check(!engine().snapshot().players().get(1).position().equals(new Position(1, 2)), "P2 simultaneous held movement");
+            });
+            List<Position> pausedPositions = new ArrayList<>();
+            edt(() -> {
+                key(KeyEvent.VK_S, false); key(KeyEvent.VK_DOWN, false);
+                ((GameController) field("controller")).focusLost();
+                check(engine().state() == GameState.PAUSED, "controller pauses on focus loss");
+                pausedPositions.addAll(engine().snapshot().players().stream().map(p -> p.position()).toList());
+                ((GameController) field("controller")).command(GameCommand.Action.PAUSE);
+            });
+            Thread.sleep(350);
+            edt(() -> {
+                check(engine().snapshot().players().stream().map(p -> p.position()).toList().equals(pausedPositions),
+                        "controller discards held input on focus loss");
                 key(KeyEvent.VK_SHIFT, false); key(KeyEvent.VK_SHIFT, true);
                 key(KeyEvent.VK_CONTROL, false); key(KeyEvent.VK_CONTROL, true);
                 check(engine().snapshot().players().stream().allMatch(p -> p.invulnerable()), "both shield bindings");
@@ -165,6 +178,21 @@ public final class GuiSmokeTest {
             chooser.setSelectedFile(saved.toFile()); chooser.approveSelection();
         });
         edt(() -> check(Files.exists(saved), "save dialog writes map"));
+        String original = Files.readString(saved);
+        edt(() -> {
+            find(editor, JComboBox.class, item -> true).get(0).setSelectedIndex(12);
+            find(editor, JButton.class, b -> b.getAccessibleContext().getAccessibleName().startsWith("Kolom 4, baris 2:")).get(0).doClick();
+        });
+        SwingUtilities.invokeLater(() -> click(editor, "Simpan map"));
+        JDialog overwriteChooser = waitDialog(d -> !find(d, JFileChooser.class, item -> true).isEmpty());
+        edt(() -> {
+            JFileChooser chooser = find(overwriteChooser, JFileChooser.class, item -> true).get(0);
+            chooser.setSelectedFile(saved.toFile()); chooser.approveSelection();
+        });
+        JDialog overwrite = waitDialog(d -> !find(d, javax.swing.JOptionPane.class, item -> item.getOptionType() == javax.swing.JOptionPane.YES_NO_OPTION).isEmpty());
+        edt(() -> find(overwrite, javax.swing.JOptionPane.class, item -> true).get(0).setValue(javax.swing.JOptionPane.NO_OPTION));
+        check(Files.readString(saved).equals(original), "editor controller respects overwrite cancellation");
+        edt(() -> click(editor, "Urungkan"));
         SwingUtilities.invokeLater(() -> click(editor, "Muat map"));
         JDialog loadDialog = waitDialog(d -> !find(d, JFileChooser.class, item -> true).isEmpty());
         edt(() -> {
@@ -175,6 +203,10 @@ public final class GuiSmokeTest {
             JComboBox<?> palette = find(editor, JComboBox.class, item -> true).get(0); palette.setSelectedIndex(0);
             find(editor, JButton.class, b -> b.getAccessibleContext().getAccessibleName().startsWith("Kolom 2, baris 2:")).get(0).doClick();
         });
+        SwingUtilities.invokeLater(() -> click(editor, "Tutup"));
+        JDialog discard = waitDialog(d -> !find(d, javax.swing.JOptionPane.class, item -> item.getOptionType() == javax.swing.JOptionPane.YES_NO_OPTION).isEmpty());
+        edt(() -> find(discard, javax.swing.JOptionPane.class, item -> true).get(0).setValue(javax.swing.JOptionPane.NO_OPTION));
+        edt(() -> check(editor.isShowing(), "editor controller keeps unsaved draft when discard is cancelled"));
         dialog(() -> click(editor, "Validasi"), dialog -> click(dialog, "OK"));
         edt(() -> { click(editor, "Urungkan"); click(editor, "Pakai map"); });
         edt(() -> check(find(window, JLabel.class, l -> "Map: kreasi pemain".equals(l.getText())).size() == 1, "apply custom map"));
@@ -206,11 +238,17 @@ public final class GuiSmokeTest {
     }
     private static GameEngine engine() { return (GameEngine) field("engine"); }
     private static Object field(String name) {
-        try { Field field = GameWindow.class.getDeclaredField(name); field.setAccessible(true); return field.get(window); }
+        try {
+            Object owner = name.equals("engine") || name.equals("timer") ? field("controller") : window;
+            Field field = owner.getClass().getDeclaredField(name); field.setAccessible(true); return field.get(owner);
+        }
         catch (ReflectiveOperationException e) { throw new AssertionError(e); }
     }
     private static void setField(String name, Object value) {
-        try { Field field = GameWindow.class.getDeclaredField(name); field.setAccessible(true); field.set(window, value); }
+        try {
+            Object owner = field("controller");
+            Field field = owner.getClass().getDeclaredField(name); field.setAccessible(true); field.set(owner, value);
+        }
         catch (ReflectiveOperationException e) { throw new AssertionError(e); }
     }
     private static void click(Container root, String label) {

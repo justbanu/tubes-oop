@@ -5,14 +5,8 @@ import java.awt.CardLayout;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
-import java.awt.event.ActionEvent;
-import java.awt.event.KeyEvent;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
-import java.util.HashSet;
-import java.util.Random;
-import java.util.Set;
-import javax.swing.AbstractAction;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
@@ -24,23 +18,15 @@ import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
-import javax.swing.KeyStroke;
 import javax.swing.SwingUtilities;
-import javax.swing.Timer;
-import nangor.core.BombType;
-import nangor.core.Direction;
 import nangor.core.GameCommand;
-import nangor.core.GameEngine;
 import nangor.core.GameSnapshot;
 import nangor.core.GameState;
 import nangor.core.MapDefinition;
 
 @SuppressWarnings("serial")
 public final class GameWindow extends JFrame {
-    private final MapDefinition original;
-    private MapDefinition map;
-    private final long seed;
-    private GameEngine engine;
+    private final GameController controller;
     private final CardLayout cards = new CardLayout();
     private final JPanel screens = new JPanel(cards);
     private final MenuTransition transition;
@@ -56,27 +42,22 @@ public final class GameWindow extends JFrame {
     private final JLabel message = new JLabel(" ");
     private final JButton pause = new JButton("Jeda (P)");
     private final JButton restart = new JButton("Ulangi");
-    private final Set<Integer> held = new HashSet<>();
-    private final Set<Integer> pressed = new HashSet<>();
-    private final Timer timer;
 
     public GameWindow(MapDefinition map, long seed) {
         super("Nangor Blast: Green Garden");
         if (!SwingUtilities.isEventDispatchThread()) throw new IllegalStateException("GUI harus dibuat pada EDT");
-        this.original = map; this.map = map; this.seed = seed;
+        controller = new GameController(this, map, seed);
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
         transition = new MenuTransition(() -> cards.show(screens, "menu")); setGlassPane(transition);
-        intro = new IntroScreen(() -> transition.begin(System.nanoTime()), this::dispose);
+        intro = new IntroScreen(controller::openMenu, this::dispose);
         screens.add(intro, "intro"); screens.add(menu(), "menu"); screens.add(game(), "game"); setContentPane(screens);
-        bindKeys();
-        timer = new Timer(20, event -> frame()); timer.start();
+        controller.bindKeys(game); controller.startLoop();
         addWindowListener(new WindowAdapter() {
-            @Override public void windowClosed(WindowEvent event) { timer.stop(); held.clear(); pressed.clear(); }
+            @Override public void windowClosed(WindowEvent event) { controller.close(); }
         });
         addWindowFocusListener(new WindowAdapter() {
             @Override public void windowLostFocus(WindowEvent event) {
-                held.clear(); pressed.clear();
-                if (engine != null && engine.state() == GameState.PLAYING) command(GameCommand.Action.PAUSE);
+                controller.focusLost();
             }
         });
         setMinimumSize(new Dimension(820, 760)); setSize(1100, 820); setLocationByPlatform(true);
@@ -102,14 +83,10 @@ public final class GameWindow extends JFrame {
         JLabel title = new JLabel(GameAssets.icon("logo", 360, 144)); title.getAccessibleContext().setAccessibleName("Nangor Blast");
         content.add(title, row);
         java.util.List<JButton> actions = java.util.List.of(
-                GameTheme.woodenButton("Mulai permainan", this::start),
-                GameTheme.woodenButton("Map Maker", () -> new MapEditor(this, this.map, chosen -> {
-                    this.map = chosen; mapLabel.setText("Map: kreasi pemain");
-                }).setVisible(true)),
-                GameTheme.woodenButton("Cara bermain", this::help),
-                GameTheme.woodenButton("Kembali", () -> {
-                    held.clear(); pressed.clear(); intro.reset(); cards.show(screens, "intro");
-                }));
+                GameTheme.woodenButton("Mulai permainan", controller::startGame),
+                GameTheme.woodenButton("Map Maker", controller::editMap),
+                GameTheme.woodenButton("Cara bermain", controller::help),
+                GameTheme.woodenButton("Kembali", controller::returnToIntro));
         for (JButton action : actions) {
             row.gridy++; row.insets = new java.awt.Insets(0, 0, 2, 0);
             action.setPreferredSize(new Dimension(360, 80)); action.setFont(GameAssets.font(24f)); content.add(action, row);
@@ -126,7 +103,7 @@ public final class GameWindow extends JFrame {
         settings.add(Box.createVerticalStrut(6));
         JPanel mapRow = new JPanel(new BorderLayout(4, 0)); mapRow.setOpaque(false);
         mapLabel.setFont(GameAssets.font(18f)); mapLabel.setForeground(GameTheme.PAPER); mapRow.add(mapLabel, BorderLayout.CENTER);
-        JButton reset = GameTheme.woodenButton("Reset", () -> { this.map = original; mapLabel.setText("Map: Green Garden asli"); });
+        JButton reset = GameTheme.woodenButton("Reset", controller::resetMap);
         reset.setToolTipText("Kembali ke map Green Garden bawaan"); reset.setFont(GameAssets.font(16f));
         reset.setPreferredSize(new Dimension(76, 32)); mapRow.add(reset, BorderLayout.EAST);
         mapRow.setMaximumSize(new Dimension(Integer.MAX_VALUE, 36)); settings.add(mapRow); settings.add(Box.createVerticalStrut(6));
@@ -175,9 +152,9 @@ public final class GameWindow extends JFrame {
         footer.add(legend);
         JPanel actions = new JPanel(new FlowLayout(FlowLayout.LEFT));
         actions.setOpaque(false); GameTheme.button(pause); GameTheme.button(restart);
-        pause.addActionListener(event -> { command(GameCommand.Action.PAUSE); arena.requestFocusInWindow(); }); actions.add(pause);
-        restart.addActionListener(event -> { held.clear(); command(GameCommand.Action.RESTART); arena.requestFocusInWindow(); }); actions.add(restart);
-        button(actions, "Menu", this::back); button(actions, "Cara bermain", this::help);
+        pause.addActionListener(event -> { controller.command(GameCommand.Action.PAUSE); arena.requestFocusInWindow(); }); actions.add(pause);
+        restart.addActionListener(event -> { controller.restart(); arena.requestFocusInWindow(); }); actions.add(restart);
+        button(actions, "Menu", controller::backToMenu); button(actions, "Cara bermain", controller::help);
         footer.add(actions);
         for (java.awt.Component component : footer.getComponents())
             if (component instanceof javax.swing.JComponent child) {
@@ -186,48 +163,31 @@ public final class GameWindow extends JFrame {
         game.add(footer, BorderLayout.SOUTH); return game;
     }
 
-    private void start() {
-        held.clear(); pressed.clear(); engine = new GameEngine(map, new Random(seed), System::nanoTime);
-        try {
-            engine.configure(coop.isSelected(), kick.isSelected()); engine.accept(GameCommand.Action.START);
-            cards.show(screens, "game"); update(); arena.requestFocusInWindow();
-        } catch (IllegalArgumentException e) {
-            engine = null; JOptionPane.showMessageDialog(this, e.getMessage(), "Map tidak mendukung mode ini", JOptionPane.ERROR_MESSAGE);
-        }
+    boolean cooperative() { return coop.isSelected(); }
+    boolean bombKick() { return kick.isSelected(); }
+    void fadeToMenu(long now) { transition.begin(now); }
+    void showMenu() { cards.show(screens, "menu"); }
+    void showIntro() { intro.reset(); cards.show(screens, "intro"); }
+    void setMapName(String name) { mapLabel.setText(name); }
+
+    void editMap(MapDefinition map, java.util.function.Consumer<MapDefinition> apply) {
+        new MapEditor(this, map, apply).setVisible(true);
     }
-    private void back() {
-        held.clear(); pressed.clear();
-        if (engine != null) {
-            if (engine.state() == GameState.PLAYING) engine.accept(GameCommand.Action.PAUSE);
-            engine.accept(GameCommand.Action.BACK);
-        }
-        cards.show(screens, "menu");
+
+    void showError(String title, String message) { JOptionPane.showMessageDialog(this, message, title, JOptionPane.ERROR_MESSAGE); }
+
+    void showGame(GameSnapshot snapshot) {
+        cards.show(screens, "game"); render(snapshot); arena.requestFocusInWindow();
     }
-    private void command(GameCommand command) {
-        if (engine == null) return;
-        engine.pulse(); engine.accept(command);
-        if (engine.state() != GameState.PLAYING) held.clear();
-        update();
+
+    boolean advanceAnimations(long now) {
+        if (transition.running()) { transition.advance(now); return true; }
+        if (intro.isShowing()) { intro.advance(now); return true; }
+        return false;
     }
-    private void frame() {
-        if (transition.running()) { transition.advance(System.nanoTime()); return; }
-        if (intro.isShowing()) { intro.advance(System.nanoTime()); return; }
-        if (engine == null || engine.state() == GameState.MENU) return;
-        engine.pulse();
-        if (engine.state() == GameState.PLAYING) {
-            moveHeld(0, new int[]{KeyEvent.VK_W, KeyEvent.VK_D, KeyEvent.VK_S, KeyEvent.VK_A});
-            if (coop.isSelected()) moveHeld(1, new int[]{KeyEvent.VK_UP, KeyEvent.VK_RIGHT, KeyEvent.VK_DOWN, KeyEvent.VK_LEFT});
-        }
-        update();
-    }
-    private void moveHeld(int player, int[] keys) {
-        Direction[] directions = {Direction.UP, Direction.RIGHT, Direction.DOWN, Direction.LEFT};
-        for (int i = 0; i < keys.length; i++) if (held.contains(keys[i])) {
-            engine.accept(new GameCommand.ForPlayer(player, new GameCommand.Move(directions[i]))); break;
-        }
-    }
-    private void update() {
-        GameSnapshot snapshot = engine.snapshot(); arena.render(snapshot);
+
+    void render(GameSnapshot snapshot) {
+        arena.render(snapshot);
         score.setText(snapshot.state() + "    Skor " + snapshot.score() + "    Waktu " + snapshot.secondsLeft() + " s");
         int health = snapshot.enemies().stream().filter(e -> e.kind().equals("DRACO")).mapToInt(GameSnapshot.EnemyView::health).sum();
         boss.setText("Draco " + health + "/8 | Fase " + snapshot.bossPhase() + " | " + snapshot.bossStage()
@@ -245,9 +205,7 @@ public final class GameWindow extends JFrame {
         pause.setText(snapshot.state() == GameState.PAUSED ? "Lanjut (P)" : "Jeda (P)");
         restart.setEnabled(snapshot.state() == GameState.PAUSED || snapshot.state() == GameState.WIN || snapshot.state() == GameState.LOSE);
     }
-    private void help() {
-        held.clear();
-        if (engine != null && engine.state() == GameState.PLAYING) command(GameCommand.Action.PAUSE);
+    void showHelp() {
         JTextArea text = new JTextArea("Tujuan: kalahkan 5 enemy dan Draco, lalu masuk X sebelum 300 detik.\n"
                 + "Draco rentan 4 detik setelah Fire Breath atau Swoop. Hindari ! dan ^.\n\n"
                 + "P1: WASD gerak; Spasi bomb; 1/2/3 jenis; Q remote; Shift perisai.\n"
@@ -273,51 +231,6 @@ public final class GameWindow extends JFrame {
         help.add(items, BorderLayout.SOUTH);
         JOptionPane.showMessageDialog(this, help, "Cara bermain", JOptionPane.INFORMATION_MESSAGE);
         if (game.isShowing()) arena.requestFocusInWindow();
-    }
-    private void bindKeys() {
-        int[] keys = {KeyEvent.VK_W, KeyEvent.VK_A, KeyEvent.VK_S, KeyEvent.VK_D,
-                KeyEvent.VK_UP, KeyEvent.VK_RIGHT, KeyEvent.VK_DOWN, KeyEvent.VK_LEFT};
-        for (int key : keys) {
-            bind(key, false, () -> { if (engine != null && engine.state() == GameState.PLAYING) held.add(key); });
-            bind(key, true, () -> held.remove(key));
-        }
-        bind(KeyEvent.VK_P, false, () -> command(GameCommand.Action.PAUSE));
-        bind(KeyEvent.VK_ESCAPE, false, () -> command(GameCommand.Action.PAUSE));
-        bindPlayer(KeyEvent.VK_SPACE, 0, GameCommand.Action.PLACE);
-        bindPlayer(KeyEvent.VK_Q, 0, GameCommand.Action.DETONATE);
-        bindPlayer(KeyEvent.VK_SHIFT, 0, GameCommand.Action.SHIELD);
-        bindPlayer(KeyEvent.VK_ENTER, 1, GameCommand.Action.PLACE);
-        bindPlayer(KeyEvent.VK_SLASH, 1, GameCommand.Action.DETONATE);
-        bindPlayer(KeyEvent.VK_CONTROL, 1, GameCommand.Action.SHIELD);
-        int[] p1 = {KeyEvent.VK_1, KeyEvent.VK_2, KeyEvent.VK_3}, p2 = {KeyEvent.VK_J, KeyEvent.VK_K, KeyEvent.VK_L};
-        for (int i = 0; i < BombType.values().length; i++) {
-            bindPlayer(p1[i], 0, new GameCommand.Select(BombType.values()[i]));
-            bindPlayer(p2[i], 1, new GameCommand.Select(BombType.values()[i]));
-        }
-    }
-    private void bindPlayer(int key, int player, GameCommand command) {
-        bind(key, false, () -> { if (engine != null && engine.state() == GameState.PLAYING) command(new GameCommand.ForPlayer(player, command)); });
-    }
-    private void bind(int key, boolean release, Runnable action) {
-        String name = key + ":" + release;
-        // Bind modifier combinations too, so holding a shield key does not interrupt movement.
-        int[] modifiers = {0, KeyEvent.SHIFT_DOWN_MASK, KeyEvent.CTRL_DOWN_MASK, KeyEvent.SHIFT_DOWN_MASK | KeyEvent.CTRL_DOWN_MASK};
-        for (int modifier : modifiers) game.getInputMap(JPanel.WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke(key, modifier, release), name);
-        game.getActionMap().put(name, new AbstractAction() {
-            @Override public void actionPerformed(ActionEvent event) {
-                if (release) pressed.remove(key);
-                else if (!held.contains(key) && !pressed.add(key)) return;
-                action.run();
-            }
-        });
-        if (!release) {
-            String releaseName = key + ":true";
-            for (int modifier : modifiers) game.getInputMap(JPanel.WHEN_IN_FOCUSED_WINDOW)
-                    .put(KeyStroke.getKeyStroke(key, modifier, true), releaseName);
-            game.getActionMap().put(releaseName, new AbstractAction() {
-                @Override public void actionPerformed(ActionEvent event) { pressed.remove(key); held.remove(key); }
-            });
-        }
     }
     private static JButton button(JPanel parent, String label, Runnable action) {
         JButton button = new JButton(label); GameTheme.button(button);

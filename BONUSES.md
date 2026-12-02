@@ -11,8 +11,11 @@ HUD kedua pemain, status Draco, pause/resume, restart, menu, serta skor akhir WI
 `gui/SwingRenderer.java` menggambar arena dengan Java2D dan PNG di folder `assets`.
 Karakter, block, bomb, item, warning, dan attack dibedakan melalui bentuk sprite; pemain memiliki nomor 1/2.
 Legenda grafis, label HUD, nama sel editor, dan petunjuk menjelaskan objek tanpa mengandalkan warna.
-Semua perubahan engine terjadi pada Swing EDT; timer GUI menjalankan
-`pulse()` dan merender snapshot immutable. Kehilangan fokus atau membuka petunjuk menjeda permainan.
+GUI memakai MVC: `GameController` memiliki engine, timer, status tombol ditekan/dilepas,
+pilihan map, serta pengiriman command. `GameWindow` menyusun komponen dan menampilkan snapshot;
+`SwingRenderer` menggambar arena. Model tetap `GameEngine` dan kelas domain `core`.
+Semua perubahan engine terjadi pada Swing EDT; controller menjalankan `pulse()` dan mengirim
+snapshot immutable ke View. Kehilangan fokus atau membuka petunjuk menjeda permainan.
 
 `gui/GameAssets.java` memuat 31 gambar dari resource JAR. Background dan logo dipakai pada menu;
 arena, Map Maker, HUD, legenda, dan petunjuk menggunakan sprite yang sama.
@@ -93,6 +96,10 @@ Implementasi ada di `core/Bomb.java` dan `core/GameEngine.java`.
 
 ## B03: Map Maker
 
+`MapDraft` merupakan Model editor, `MapEditor` merupakan View, dan `MapEditorController`
+mengatur edit/undo, validasi, simpan/muat, konfirmasi perubahan, serta penerapan map ke menu.
+Validasi dan penulisan file atomik tetap berada pada Model; dialog tetap berada pada View.
+
 Buka `Map Maker`, pilih jenis tile, lalu klik sel; Tab dan Spasi juga dapat dipakai.
 Tile yang tersedia: jalan, dinding, destructible, reinforced, player, enemy, Draco, exit, dan lima power-up.
 `Urungkan` mengembalikan hingga 100 edit terakhir. `Validasi` menjelaskan kesalahan map.
@@ -162,7 +169,8 @@ Implementasi memakai clock simulasi yang sama pada `Player` dan command `SHIELD`
 - IntroScreenTest memakai waktu deterministik untuk memeriksa layar hitam, fade background/tombol,
   penolakan klik awal, kontras teks pada PNG, klik menuju menu, dan resize pada tiga ukuran.
 - `make gui-smoke`: menjalankan tes di atas lalu membuka jendela native untuk menu, editor, dialog simpan/muat,
-  invalid map, undo, apply, satu pemain/co-op, callback tombol bersamaan, pause/resume, restart, LOSE, WIN, menu, exit.
+  invalid map, undo, apply, pembatalan timpa file/buang perubahan, satu pemain/co-op, callback tombol bersamaan,
+  pause saat kehilangan fokus dan pelepasan input, pause/resume, restart, LOSE, WIN, menu, exit.
 - `make smoke`: keyboard terminal nyata melalui PTY dan pemulihan terminal.
 
 GUI smoke menyimpan PNG menu, editor, arena, co-op PAUSED, WIN, LOSE pada `build/gui/`.

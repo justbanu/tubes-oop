@@ -114,7 +114,22 @@ Uji deterministik tidak membuktikan seluruh kemungkinan random; perilaku platfor
 
 ## Arsitektur, OOP, design pattern, dan SOLID
 
-`GameEngine` adalah pemilik seluruh state game. Thread `keyboard-reader` hanya membaca byte dan menulis ke `CommandQueue<Integer>` berkapasitas 256. Thread `game-owner` membaca antrean, menjalankan command, memperbarui dunia, lalu merender snapshot immutable. Backpressure mencegah kehilangan command karena antrean penuh. Input lama dibuang saat berpindah layar, tetapi EOF/interupsi tetap dipertahankan. Akses engine dari thread lain ditolak.
+GUI menggunakan MVC dengan pembagian berikut:
+
+| Lapisan | Kelas | Tanggung jawab |
+|---|---|---|
+| Model | `GameEngine`, kelas domain di `core`, `MapDraft` | State dan aturan game; isi map, undo, validasi, serta penyimpanan map |
+| View | `GameWindow`, `SwingRenderer`, `MapEditor`, `IntroScreen`, `MenuTransition` | Komponen Swing, PNG, HUD dari snapshot, animasi, dan dialog |
+| Controller | `GameController`, `MapEditorController` | Input keyboard/tombol, timer GUI, command engine, navigasi, serta alur edit/simpan/muat |
+
+Tombol dan binding keyboard meneruskan aksi ke controller. `GameController` menjalankan
+`pulse()`/command pada Swing EDT, lalu mengirim `GameSnapshot` immutable ke View untuk ditampilkan.
+View tidak memiliki engine atau menjalankan aturan game. `GameSnapshot` adalah data hasil pembacaan
+Model, bukan ViewModel dengan binding dua arah. `MapEditorController` mengatur validasi dan konfirmasi
+sebelum mengubah draft atau file; pemilih file dan dialog tetap ditampilkan `MapEditor`.
+Model tidak bergantung pada komponen Swing. Constructor publik `GameWindow(map, seed)` tetap sama.
+
+`GameEngine` adalah pemilik seluruh state game. Pada mode terminal, thread `keyboard-reader` hanya membaca byte dan menulis ke `CommandQueue<Integer>` berkapasitas 256. Thread `game-owner` membaca antrean, menjalankan command, memperbarui dunia, lalu merender snapshot immutable. Backpressure mencegah kehilangan command karena antrean penuh. Input lama dibuang saat berpindah layar, tetapi EOF/interupsi tetap dipertahankan. Akses engine dari thread lain ditolak.
 
 Waktu produksi berasal dari `System.nanoTime` melalui `NanoClock`. Engine memakai langkah simulasi 10 ms; loop input/render berjalan sekitar 20 ms. Tidak ada `Timer`, `sleep`, atau wall clock terpisah untuk bomb/enemy/boss. Semua deadline mengacu ke waktu simulasi `now`, yang hanya bertambah saat PLAYING. Pause membekukan fuse, ledakan, movement cooldown, warning, attack, cooldown boss, invulnerability, dan timer permainan, termasuk sisa pecahan tick.
 
