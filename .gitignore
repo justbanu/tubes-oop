@@ -1,5 +1,6 @@
 build/
 target/
+web/nangor-blast.jar
 tmp/
 *.log
 .DS_Store

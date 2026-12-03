@@ -2,6 +2,13 @@
 
 Game Java dengan GUI Swing dan mode terminal, untuk satu pemain atau dua pemain co-op. Layout Map A 14 x 10 disalin dari halaman 39 spesifikasi, aturan Draco dari halaman 30. Bonus B01-B05 dan BXX tersedia; lihat [panduan bonus](BONUSES.md). Mekanisme lingkungan Map A adalah Reinforced Block; gate, air, lava, es, dan laser bukan bagian map A.
 
+## Main langsung di web
+
+Game ini dikompilasi oleh GitHub Actions dan dijalankan langsung di browser melalui WebAssembly (CheerpJ Java 17):
+
+- **Play online:** https://justbanu.github.io/tubes-oop/
+- Untuk menjalankan versi web secara lokal: jalankan `make web`, lalu sajikan folder `web/` dengan HTTP server yang mendukung HTTP Range requests (mis. `npx http-server web`).
+
 ## Build dan jalankan
 
 Kebutuhan: JDK 17 atau lebih baru, `make`, dan terminal POSIX (macOS/Linux/WSL) dengan `stty` serta ANSI. Gunakan jendela minimal 80 kolom x 30 baris. Runtime tidak memakai dependency Java eksternal atau koneksi jaringan.

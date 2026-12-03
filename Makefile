@@ -4,9 +4,12 @@ SOURCES := $(shell find src/main/java -name '*.java')
 TESTS := $(shell find src/test/java -name '*.java')
 ASSETS := $(wildcard assets/*.png assets/font/*.ttf assets/font/*.otf assets/font/*.txt)
 
-.PHONY: all build run gui test gui-smoke integration smoke docs clean
+.PHONY: all build run gui web test gui-smoke integration smoke docs clean
 all: build
 build: build/nangor-blast.jar
+
+web: build
+	cp build/nangor-blast.jar web/nangor-blast.jar
 
 build/nangor-blast.jar: $(SOURCES) $(ASSETS) assets assets/font config/green-garden.map config/green-garden.properties
 	mkdir -p build/classes
@@ -48,4 +51,4 @@ docs:
 	python3 scripts/build_docs.py
 
 clean:
-	rm -rf build target
+	rm -rf build target web/nangor-blast.jar
