@@ -30,7 +30,10 @@ Map Maker dan legenda di Cara Bermain memakai gambar prosedural yang sama dengan
 HUD ringkas menampilkan P1 di kiri, timer di tengah, dan P2 di kanan saat co-op. Tombol `<`/`>`
 memilih bomb pemain dan melewati Remote yang belum terbuka; shortcut keyboard tetap tersedia.
 Tombol Menu atau P/Escape menjeda permainan dan membuka panel tengah di atas arena redup:
-Lanjut, Ulangi, Cara Bermain, Menu Awal. Petunjuk dan legenda berada di Cara Bermain, tanpa footer arena.
+Lanjut, Ulangi, Cara Bermain, Menu Awal. Tujuan, petunjuk kontrol, dan legenda juga selalu tampil
+di bawah arena; baris P2 hanya ditampilkan saat co-op. Informasi lengkap tetap ada di Cara Bermain.
+HUD pemain tanpa kotak besar: potret/nyawa di kiri, selector bomb di sebelahnya, lalu teks
+Api/Speed dan perisai/remote yang lebih besar di bawahnya. Font tetap Pixelify Sans.
 Panel jeda memakai `menu-settings-panel.png`, tombol normal `intro-button.png`, dan hover/fokus
 `menu-button-hover.png`. Teks tetap Pixelify Sans; tidak perlu PNG tambahan.
 Lantai, dinding, dan peti dicache sebagai satu gambar mengikuti resolusi tampilan/HiDPI;

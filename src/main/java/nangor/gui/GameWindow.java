@@ -40,6 +40,7 @@ public final class GameWindow extends JFrame {
     private final JLabel pauseTitle = new JLabel("Permainan dijeda", JLabel.CENTER);
     private final JButton resume;
     private final JButton restart;
+    private final JLabel player2Hint = new JLabel("P2: Panah / Enter bomb / J,K,L jenis / / remote / Ctrl perisai");
 
     public GameWindow(MapDefinition map, long seed) {
         super("Nangor Blast: Green Garden");
@@ -153,6 +154,7 @@ public final class GameWindow extends JFrame {
         panel.setOpaque(false); panel.setBorder(BorderFactory.createEmptyBorder(30, 40, 32, 40));
         panel.setPreferredSize(new Dimension(420, 420));
         pauseTitle.setFont(GameAssets.font(26f)); pauseTitle.setForeground(Theme.TEXT); panel.add(pauseTitle);
+        pauseTitle.setBorder(BorderFactory.createEmptyBorder(16, 0, 0, 0));
         panel.add(resume); panel.add(restart);
         panel.add(GameTheme.woodenButton("Cara Bermain", controller::help));
         panel.add(GameTheme.woodenButton("Menu Awal", controller::backToMenu));
@@ -160,7 +162,27 @@ public final class GameWindow extends JFrame {
             action.setFont(GameAssets.font(24f));
         }
         pauseOverlay.add(panel); pauseOverlay.setVisible(false);
-        stack.add(pauseOverlay); stack.add(arena); game.add(stack, BorderLayout.CENTER); return game;
+        stack.add(pauseOverlay); stack.add(arena); game.add(stack, BorderLayout.CENTER);
+        JPanel info = new JPanel(); info.setLayout(new BoxLayout(info, BoxLayout.Y_AXIS));
+        info.setBackground(Theme.PANEL); info.setBorder(BorderFactory.createEmptyBorder(6, 10, 6, 10));
+        JLabel objective = new JLabel("Kalahkan 5 enemy dan Draco, lalu masuk Exit (X).");
+        JLabel player1Hint = new JLabel("P1: WASD / Spasi bomb / 1,2,3 jenis / Q remote / Shift perisai");
+        for (JLabel label : new JLabel[]{objective, player1Hint, player2Hint}) {
+            label.setFont(GameAssets.font(17f)); label.setForeground(Theme.TEXT);
+            label.setAlignmentX(java.awt.Component.LEFT_ALIGNMENT); info.add(label);
+        }
+        JPanel legend = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0)); legend.setOpaque(false);
+        char[] art = {'#', 'D', 'R', 'E', 'B', 'X', '!'};
+        String[] names = {"Batu", "Peti", "Reinforced", "Enemy", "Draco", "Exit", "Bahaya"};
+        for (int i = 0; i < art.length; i++) {
+            JLabel label = new JLabel(names[i], SwingRenderer.icon(art[i], 24), JLabel.LEFT);
+            label.setFont(GameAssets.font(17f)); label.setForeground(Theme.TEXT); legend.add(label);
+        }
+        legend.setAlignmentX(java.awt.Component.LEFT_ALIGNMENT); info.add(legend);
+        JPanel statusRow = new JPanel(new BorderLayout()); statusRow.setOpaque(false);
+        statusRow.add(hud.statusLabel(), BorderLayout.CENTER);
+        statusRow.setAlignmentX(java.awt.Component.LEFT_ALIGNMENT); info.add(statusRow);
+        game.add(info, BorderLayout.SOUTH); return game;
     }
 
     boolean cooperative() { return coop.isSelected(); }
@@ -191,6 +213,8 @@ public final class GameWindow extends JFrame {
     void render(GameSnapshot snapshot) {
         arena.render(snapshot);
         hud.render(snapshot);
+        boolean coOp = snapshot.players().size() > 1;
+        if (player2Hint.isVisible() != coOp) { player2Hint.setVisible(coOp); game.revalidate(); }
         boolean show = snapshot.state() == GameState.PAUSED || snapshot.state() == GameState.WIN || snapshot.state() == GameState.LOSE;
         boolean changed = pauseOverlay.isVisible() != show;
         pauseOverlay.setVisible(show);

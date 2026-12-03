@@ -87,7 +87,8 @@ public final class GuiSmokeTest {
                 click(window, "Menu");
                 check(engine().state() == GameState.PAUSED && ((JPanel) field("pauseOverlay")).isVisible(), "menu button opens pause overlay");
                 check(!find(window, JButton.class, b -> "P1 bomb berikutnya".equals(b.getAccessibleContext().getAccessibleName())).get(0).isEnabled(), "pause disables HUD bomb selector");
-                check(gameHasNoFooter(), "gameplay has no instruction footer");
+                check(((JLabel) field("player2Hint")).isVisible(), "co-op instructions include P2");
+                check(!find(window, JLabel.class, l -> "Reinforced".equals(l.getText())).isEmpty(), "gameplay legend remains visible");
                 try {
                     var snapshotField = SwingRenderer.class.getDeclaredField("snapshot"); snapshotField.setAccessible(true);
                     Object paused = snapshotField.get(field("arena")); tick(); tick();
@@ -149,6 +150,7 @@ public final class GuiSmokeTest {
             edt(() -> {
                 click(window, "Dua pemain (co-op)"); click(window, "Mulai permainan");
                 check(engine().snapshot().players().size() == 1, "single-player mode");
+                check(!((JLabel) field("player2Hint")).isVisible(), "single-player instructions hide P2");
                 capture(window, "single-player");
                 AtomicLong clock = new AtomicLong(); GameEngine fixture = new GameEngine(map, new java.util.Random(17), clock::get);
                 fixture.accept(GameCommand.Action.START); setField("engine", fixture); clock.set(300_000_000_000L);
@@ -308,10 +310,6 @@ public final class GuiSmokeTest {
                     "native pause caption remains visible after arena repaint: " + visiblePixels + "/" + textPixels);
         }
         edt(() -> ((javax.swing.Timer) field("timer")).start());
-    }
-    private static boolean gameHasNoFooter() {
-        JPanel game = (JPanel) field("game");
-        return ((java.awt.BorderLayout) game.getLayout()).getLayoutComponent(java.awt.BorderLayout.SOUTH) == null;
     }
     private static void tick() {
         javax.swing.Timer timer = (javax.swing.Timer) field("timer");

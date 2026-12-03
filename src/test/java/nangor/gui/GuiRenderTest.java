@@ -197,7 +197,7 @@ public final class GuiRenderTest {
         if (!beforeBomb.bombs().isEmpty()) throw new AssertionError("snapshot mutated");
         try { planted.terrain().clear(); throw new AssertionError("mutable terrain snapshot"); }
         catch (UnsupportedOperationException expected) { }
-        var hud = new GameplayHud((player, delta) -> { }, () -> { }); hud.setSize(784, 120); hud.render(engine.snapshot());
+        var hud = new GameplayHud((player, delta) -> { }, () -> { }); hud.setSize(784, 142); hud.render(engine.snapshot());
         hud.doLayout();
         BufferedImage image = new BufferedImage(784, 158, BufferedImage.TYPE_INT_RGB);
         var graphics = image.createGraphics(); hud.paint(graphics); graphics.dispose(); save(image, "hud");

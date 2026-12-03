@@ -24,7 +24,9 @@ snapshot immutable ke View. Kehilangan fokus atau membuka petunjuk menjeda perma
 Arena, HUD, legenda Cara Bermain, serta grid/palet Map Maker memakai gambar prosedural.
 HUD menyediakan potret/nyawa/selector bomb per pemain dan timer tengah, dengan Pixelify Sans.
 Tombol Menu atau P/Escape membuka panel jeda di arena yang diredupkan; Lanjut, Ulangi,
-Cara Bermain, dan Menu Awal menggantikan kontrol footer. Selector bomb berada di controller,
+Cara Bermain, dan Menu Awal berada pada panel jeda. Footer menampilkan tujuan, legenda, kontrol P1,
+dan kontrol P2 hanya saat co-op. HUD pemain tidak memakai panel kotak besar; selector bomb berada
+di samping potret/nyawa dan teks Api/Speed diperbesar. Selector bomb berada di controller,
 melewati Remote terkunci, serta dinonaktifkan saat pause atau pemain habis nyawa.
 Panel/tombol jeda memakai ulang PNG menu-settings-panel, intro-button, dan menu-button-hover;
 caption tetap teks Swing, tombol disabled diredupkan dan tidak dapat diklik.

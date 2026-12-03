@@ -12,10 +12,16 @@ dan getaran singkat menandai ledakan/damage. Pause membekukan semuanya. Tidak ad
 Panel cokelat kayu, teks krem, font Pixelify Sans, rumput zaitun, batu krem berlumut,
 dan Draco terakota menyatukan gameplay dengan intro/menu kebun. HUD ringkas mengikuti referensi
 pengguna: potret/nyawa/selector bomb pemain kiri-kanan, timer tengah, tombol Menu di pojok.
-Footer petunjuk/legenda dipindahkan ke Cara Bermain. Pause menampilkan panel tengah cokelat
+Tujuan/kontrol/legenda ditampilkan di footer sebagai pengingat; kontrol P2 hanya muncul saat co-op.
+HUD pemain tanpa panel kotak: potret/nyawa di kiri dengan selector bomb di sampingnya,
+Api/Speed 18 pt dan status perisai/remote 16 pt di bawahnya. Footer memakai Pixelify Sans 17 pt.
+Kelompok Player 2 diikat ke sisi kanan area pemain, di sebelah tombol Menu; Player 1 tetap di kiri.
+Baris skor/Draco/pesan diratakan ke kanan bawah jendela, di bawah legenda, dengan Pixelify Sans 18 pt.
+Pause menampilkan panel tengah cokelat
 dengan empat tombol kayu (Lanjut, Ulangi, Cara Bermain, Menu Awal) di atas arena redup.
 Panel jeda memakai menu-settings-panel.png; tombol memakai intro-button.png dan
-menu-button-hover.png yang sudah ada. Caption tetap Pixelify Sans, fokus/hover berupa
+menu-button-hover.png yang sudah ada. Judul diberi padding atas 16 px agar sedikit lebih rendah.
+Caption tetap Pixelify Sans, fokus/hover berupa
 underline/penunjuk, pressed turun 2 px, disabled diredupkan. Tidak ada PNG baru.
 Semua kontrol adalah tombol Swing dengan font Pixelify Sans. Lanjut kembali ke arena;
 WIN/LOSE memakai panel sama dengan Lanjut dinonaktifkan dan Ulangi tersedia.
