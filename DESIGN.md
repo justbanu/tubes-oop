@@ -1,6 +1,31 @@
 # Green Garden desktop
 
 Reading this as: game desktop untuk pemain Nangor Blast, bertema taman berbentuk tile.
+Gameplay diperbarui sesuai permintaan pengguna: arena, HUD, dan legenda mengadaptasi Java2D prosedural
+dari justbanu/ngnorblast commit 0018189. Ketentuan PNG arena di bawah adalah catatan desain sebelumnya;
+intro/menu beserta font/transisi tetap dipertahankan.
+Map Maker memakai renderer tile prosedural gameplay untuk grid dan palet, dengan lantai di bawah
+objek dan variasi terrain sesuai koordinat. Preview statis agar pemilihan tile tidak terganggu animasi.
+Layout editor, keyboard, nama aksesibel, validasi, undo, dan format map tetap dipertahankan.
+Gameplay: ENERGY 2 / RHYTHM 1 / MOTION 2. Interpolasi memperjelas gerak antar-tile; partikel, flash,
+dan getaran singkat menandai ledakan/damage. Pause membekukan semuanya. Tidak ada timer tambahan.
+Panel cokelat kayu, teks krem, font Pixelify Sans, rumput zaitun, batu krem berlumut,
+dan Draco terakota menyatukan gameplay dengan intro/menu kebun. HUD ringkas mengikuti referensi
+pengguna: potret/nyawa/selector bomb pemain kiri-kanan, timer tengah, tombol Menu di pojok.
+Footer petunjuk/legenda dipindahkan ke Cara Bermain. Pause menampilkan panel tengah cokelat
+dengan empat tombol kayu (Lanjut, Ulangi, Cara Bermain, Menu Awal) di atas arena redup.
+Panel jeda memakai menu-settings-panel.png; tombol memakai intro-button.png dan
+menu-button-hover.png yang sudah ada. Caption tetap Pixelify Sans, fokus/hover berupa
+underline/penunjuk, pressed turun 2 px, disabled diredupkan. Tidak ada PNG baru.
+Semua kontrol adalah tombol Swing dengan font Pixelify Sans. Lanjut kembali ke arena;
+WIN/LOSE memakai panel sama dengan Lanjut dinonaktifkan dan Ulangi tersedia.
+Merah untuk damage/nyawa boss,
+emas untuk skor/status rentan, biru/cyan untuk identitas pemain dengan nomor 1/2.
+Gradient pada sprite memberi volume, glow menandai bahaya/item, bentuk membedakan objek.
+Optimasi View mempertahankan desain: terrain statis dicache pada resolusi tampilan, objek
+beranimasi terpisah, HUD hanya berubah mengikuti nilai terlihat. Partikel dekoratif ledakan
+dipusatkan pada bomb; seluruh tile api tetap terlihat. Pause/WIN/LOSE tidak dirender berulang
+oleh timer, tetapi repaint akibat resize/expose tetap bekerja melalui Swing.
 Dial: ENERGY 2 / RHYTHM 1 / MOTION 1. Motion 1 berlaku pada antarmuka; gerak tile adalah gameplay,
 bukan animasi dekoratif, dan dapat dihentikan melalui Pause.
 

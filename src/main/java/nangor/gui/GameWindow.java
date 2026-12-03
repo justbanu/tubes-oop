@@ -4,7 +4,6 @@ import java.awt.BorderLayout;
 import java.awt.CardLayout;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
-import java.awt.Font;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import javax.swing.BorderFactory;
@@ -36,17 +35,19 @@ public final class GameWindow extends JFrame {
     private final JCheckBox coop = new JCheckBox("Dua pemain (co-op)");
     private final JCheckBox kick = new JCheckBox("Bomb Kick", true);
     private final JLabel mapLabel = new JLabel("Map: Green Garden asli");
-    private final JLabel score = new JLabel(" ");
-    private final JLabel boss = new JLabel(" ");
-    private final JLabel[] playerLabels = { new JLabel(" "), new JLabel(" ") };
-    private final JLabel message = new JLabel(" ");
-    private final JButton pause = new JButton("Jeda (P)");
-    private final JButton restart = new JButton("Ulangi");
+    private final GameplayHud hud;
+    private JPanel pauseOverlay;
+    private final JLabel pauseTitle = new JLabel("Permainan dijeda", JLabel.CENTER);
+    private final JButton resume;
+    private final JButton restart;
 
     public GameWindow(MapDefinition map, long seed) {
         super("Nangor Blast: Green Garden");
         if (!SwingUtilities.isEventDispatchThread()) throw new IllegalStateException("GUI harus dibuat pada EDT");
         controller = new GameController(this, map, seed);
+        resume = GameTheme.woodenButton("Lanjut", () -> controller.command(GameCommand.Action.PAUSE));
+        restart = GameTheme.woodenButton("Ulangi", controller::restart);
+        hud = new GameplayHud(controller::cycleBomb, () -> controller.command(GameCommand.Action.PAUSE));
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
         transition = new MenuTransition(() -> cards.show(screens, "menu")); setGlassPane(transition);
         intro = new IntroScreen(controller::openMenu, this::dispose);
@@ -126,41 +127,40 @@ public final class GameWindow extends JFrame {
 
     private JPanel game() {
         game.setBorder(BorderFactory.createEmptyBorder(12, 16, 12, 16));
-        game.setBackground(GameTheme.FOREST);
-        JPanel hud = new JPanel(); hud.setLayout(new BoxLayout(hud, BoxLayout.Y_AXIS));
-        hud.setBackground(GameTheme.PAPER); hud.setBorder(BorderFactory.createEmptyBorder(8, 12, 8, 12));
-        score.setFont(score.getFont().deriveFont(Font.BOLD, 20f)); hud.add(score); hud.add(boss);
-        boss.setIcon(GameAssets.icon("draco", 28, 28));
-        for (int i = 0; i < playerLabels.length; i++) {
-            JLabel label = playerLabels[i]; label.setIcon(GameAssets.icon("player" + (i + 1), 28, 28));
-            label.setFont(label.getFont().deriveFont(12f)); hud.add(label);
-        }
-        for (java.awt.Component component : hud.getComponents()) component.setForeground(GameTheme.INK);
-        game.add(hud, BorderLayout.NORTH); game.add(arena, BorderLayout.CENTER);
-        JPanel footer = new JPanel(); footer.setLayout(new BoxLayout(footer, BoxLayout.Y_AXIS));
-        footer.setBackground(GameTheme.PAPER); footer.setBorder(BorderFactory.createEmptyBorder(8, 12, 4, 12));
-        footer.add(message);
-        footer.add(new JLabel("P1: WASD / Spasi bomb / 1,2,3 jenis / Q remote / Shift perisai"));
-        footer.add(new JLabel("P2: Panah / Enter bomb / J,K,L jenis / / remote / Ctrl perisai"));
-        JPanel legend = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0)); legend.setOpaque(false);
-        String[] art = {"wall", "destructible", "reinforced", "enemy", "draco", "exit", "warning"};
-        String[] names = {"Batu", "Peti", "Reinforced", "Enemy", "Draco", "Exit", "Bahaya"};
-        for (int i = 0; i < art.length; i++) {
-            JLabel label = new JLabel(names[i], GameAssets.icon(art[i], 20, 20), JLabel.LEFT);
-            label.setForeground(GameTheme.INK); legend.add(label);
-        }
-        footer.add(legend);
-        JPanel actions = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        actions.setOpaque(false); GameTheme.button(pause); GameTheme.button(restart);
-        pause.addActionListener(event -> { controller.command(GameCommand.Action.PAUSE); arena.requestFocusInWindow(); }); actions.add(pause);
-        restart.addActionListener(event -> { controller.restart(); arena.requestFocusInWindow(); }); actions.add(restart);
-        button(actions, "Menu", controller::backToMenu); button(actions, "Cara bermain", controller::help);
-        footer.add(actions);
-        for (java.awt.Component component : footer.getComponents())
-            if (component instanceof javax.swing.JComponent child) {
-                child.setForeground(GameTheme.INK); child.setAlignmentX(java.awt.Component.LEFT_ALIGNMENT);
+        game.setBackground(Theme.BG);
+        game.add(hud, BorderLayout.NORTH);
+        JPanel stack = new JPanel() {
+            // Arena repaints must include the overlapping pause panel.
+            @Override public boolean isOptimizedDrawingEnabled() { return false; }
+        };
+        stack.setLayout(new javax.swing.OverlayLayout(stack));
+        pauseOverlay = new JPanel(new java.awt.GridBagLayout()) {
+            @Override protected void paintComponent(java.awt.Graphics graphics) {
+                graphics.setColor(new java.awt.Color(0, 0, 0, 155)); graphics.fillRect(0, 0, getWidth(), getHeight());
             }
-        game.add(footer, BorderLayout.SOUTH); return game;
+        };
+        pauseOverlay.setOpaque(false);
+        pauseOverlay.addMouseListener(new java.awt.event.MouseAdapter() { });
+        JPanel panel = new JPanel(new java.awt.GridLayout(5, 1, 0, 8)) {
+            @Override protected void paintComponent(java.awt.Graphics graphics) {
+                var g = (java.awt.Graphics2D) graphics.create();
+                try {
+                    g.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION, java.awt.RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
+                    g.drawImage(GameAssets.image("menu-settings-panel"), 0, 0, getWidth(), getHeight(), null);
+                } finally { g.dispose(); }
+            }
+        };
+        panel.setOpaque(false); panel.setBorder(BorderFactory.createEmptyBorder(30, 40, 32, 40));
+        panel.setPreferredSize(new Dimension(420, 420));
+        pauseTitle.setFont(GameAssets.font(26f)); pauseTitle.setForeground(Theme.TEXT); panel.add(pauseTitle);
+        panel.add(resume); panel.add(restart);
+        panel.add(GameTheme.woodenButton("Cara Bermain", controller::help));
+        panel.add(GameTheme.woodenButton("Menu Awal", controller::backToMenu));
+        for (java.awt.Component child : panel.getComponents()) if (child instanceof JButton action) {
+            action.setFont(GameAssets.font(24f));
+        }
+        pauseOverlay.add(panel); pauseOverlay.setVisible(false);
+        stack.add(pauseOverlay); stack.add(arena); game.add(stack, BorderLayout.CENTER); return game;
     }
 
     boolean cooperative() { return coop.isSelected(); }
@@ -177,10 +177,12 @@ public final class GameWindow extends JFrame {
     void showError(String title, String message) { JOptionPane.showMessageDialog(this, message, title, JOptionPane.ERROR_MESSAGE); }
 
     void showGame(GameSnapshot snapshot) {
+        arena.resetAnimation();
         cards.show(screens, "game"); render(snapshot); arena.requestFocusInWindow();
     }
 
     boolean advanceAnimations(long now) {
+        if (game.isShowing()) arena.advance(now);
         if (transition.running()) { transition.advance(now); return true; }
         if (intro.isShowing()) { intro.advance(now); return true; }
         return false;
@@ -188,23 +190,20 @@ public final class GameWindow extends JFrame {
 
     void render(GameSnapshot snapshot) {
         arena.render(snapshot);
-        score.setText(snapshot.state() + "    Skor " + snapshot.score() + "    Waktu " + snapshot.secondsLeft() + " s");
-        int health = snapshot.enemies().stream().filter(e -> e.kind().equals("DRACO")).mapToInt(GameSnapshot.EnemyView::health).sum();
-        boss.setText("Draco " + health + "/8 | Fase " + snapshot.bossPhase() + " | " + snapshot.bossStage()
-                + (snapshot.vulnerable() ? " | RENTAN" : ""));
-        for (int i = 0; i < playerLabels.length; i++) {
-            playerLabels[i].setVisible(i < snapshot.players().size());
-            if (i >= snapshot.players().size()) continue;
-            var p = snapshot.players().get(i);
-            playerLabels[i].setText("P" + (i + 1) + " | Nyawa " + p.lives() + " | " + p.selected() + " " + p.occupiedSlots() + "/" + p.capacity()
-                    + " | Api " + p.range() + " | Speed " + p.speed() + "x | Remote " + (p.remote() ? "siap" : "terkunci")
-                    + " | Perisai " + (p.shieldCooldownMillis() == 0 ? "siap" : ((p.shieldCooldownMillis() + 999) / 1000) + " s"));
-        }
-        message.setText(snapshot.message());
-        pause.setEnabled(snapshot.state() == GameState.PLAYING || snapshot.state() == GameState.PAUSED);
-        pause.setText(snapshot.state() == GameState.PAUSED ? "Lanjut (P)" : "Jeda (P)");
+        hud.render(snapshot);
+        boolean show = snapshot.state() == GameState.PAUSED || snapshot.state() == GameState.WIN || snapshot.state() == GameState.LOSE;
+        boolean changed = pauseOverlay.isVisible() != show;
+        pauseOverlay.setVisible(show);
+        pauseTitle.setText(snapshot.state() == GameState.WIN ? "Kebun terselamatkan!"
+                : snapshot.state() == GameState.LOSE ? "Permainan berakhir" : "Permainan dijeda");
+        resume.setEnabled(snapshot.state() == GameState.PAUSED);
         restart.setEnabled(snapshot.state() == GameState.PAUSED || snapshot.state() == GameState.WIN || snapshot.state() == GameState.LOSE);
+        if (changed) {
+            game.revalidate(); game.validate(); game.repaint();
+            if (show) (resume.isEnabled() ? resume : restart).requestFocusInWindow(); else arena.requestFocusInWindow();
+        }
     }
+    void resetGameplayAnimation() { arena.resetAnimation(); }
     void showHelp() {
         JTextArea text = new JTextArea("Tujuan: kalahkan 5 enemy dan Draco, lalu masuk X sebelum 300 detik.\n"
                 + "Draco rentan 4 detik setelah Fire Breath atau Swoop. Hindari ! dan ^.\n\n"
@@ -223,17 +222,20 @@ public final class GameWindow extends JFrame {
                 + "Validasi memeriksa rute dan keterjangkauan; coba bermain untuk\n"
                 + "memastikan map buatan dapat diselesaikan sebelum batas waktu.");
         text.setEditable(false); text.setCaretPosition(0); text.setRows(22); text.setColumns(68);
+        text.setFont(GameAssets.font(16f));
         JPanel help = new JPanel(new BorderLayout()); help.add(new JScrollPane(text), BorderLayout.CENTER);
         JPanel items = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        String[] art = {"powerup-bomb", "powerup-fire", "powerup-speed", "powerup-remote", "powerup-heart", "shield"};
-        String[] names = {"Kapasitas", "Jangkauan", "Speed", "Remote", "Nyawa", "Perisai"};
-        for (int i = 0; i < art.length; i++) items.add(new JLabel(names[i], GameAssets.icon(art[i], 24, 24), JLabel.LEFT));
+        char[] art = {'#', 'D', 'R', 'E', 'B', 'X', '!', '+', 'f', 's', 'r', 'h'};
+        String[] names = {"Batu", "Peti", "Reinforced", "Enemy", "Draco", "Exit", "Bahaya", "Kapasitas", "Api", "Speed", "Remote", "Nyawa"};
+        items.setLayout(new java.awt.GridLayout(3, 4, 8, 4));
+        for (int i = 0; i < art.length; i++) {
+            JLabel label = new JLabel(names[i], SwingRenderer.icon(art[i], 24), JLabel.LEFT);
+            label.setFont(GameAssets.font(16f)); items.add(label);
+        }
         help.add(items, BorderLayout.SOUTH);
         JOptionPane.showMessageDialog(this, help, "Cara bermain", JOptionPane.INFORMATION_MESSAGE);
-        if (game.isShowing()) arena.requestFocusInWindow();
-    }
-    private static JButton button(JPanel parent, String label, Runnable action) {
-        JButton button = new JButton(label); GameTheme.button(button);
-        button.addActionListener(event -> action.run()); parent.add(button); return button;
+        if (game.isShowing()) {
+            if (pauseOverlay.isVisible()) resume.requestFocusInWindow(); else arena.requestFocusInWindow();
+        }
     }
 }

@@ -8,15 +8,15 @@ public record GameSnapshot(GameState state, List<String> board, PlayerView playe
                            Set<Position> explosions, Set<Position> warning, Set<Position> attack,
                            int score, long elapsedMillis, int secondsLeft, String message,
                            String bossStage, AttackPattern bossAttack, int bossPhase, boolean vulnerable,
-                           List<PlayerView> players) {
+                           List<PlayerView> players, List<String> terrain) {
     public GameSnapshot {
         board = List.copyOf(board); enemies = List.copyOf(enemies); bombs = List.copyOf(bombs);
         explosions = Set.copyOf(explosions); warning = Set.copyOf(warning); attack = Set.copyOf(attack);
-        players = List.copyOf(players);
+        players = List.copyOf(players); terrain = List.copyOf(terrain);
     }
     public record PlayerView(Position position, int lives, int capacity, int occupiedSlots,
                              int range, double speed, BombType selected, boolean remote, boolean invulnerable,
                              long shieldCooldownMillis) { }
     public record EnemyView(long id, Position position, int health, String kind, String behavior) { }
-    public record BombView(Position position, BombType type, int range, boolean armed) { }
+    public record BombView(Position position, BombType type, int range, boolean armed, long id, boolean sliding) { }
 }

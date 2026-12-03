@@ -337,12 +337,13 @@ public final class GameEngine {
     public GameSnapshot snapshot() {
         assertOwner();
         if (player == null) return new GameSnapshot(state, List.of(), null, List.of(), List.of(), Set.of(), Set.of(), Set.of(),
-                0, 0, 300, message, "WAITING", null, 1, false, List.of());
+                0, 0, 300, message, "WAITING", null, 1, false, List.of(), List.of());
         char[][] grid = new char[MapDefinition.HEIGHT][MapDefinition.WIDTH];
         for (char[] row : grid) java.util.Arrays.fill(row, '.');
         blocks.forEach((p, b) -> grid[p.y()][p.x()] = b.symbol);
         grid[definition.exit.y()][definition.exit.x()] = 'X';
         powerUps.forEach((p, power) -> grid[p.y()][p.x()] = power.symbol);
+        List<String> terrain = new ArrayList<>(); for (char[] row : grid) terrain.add(new String(row));
         Set<Position> flames = new HashSet<>(); for (Explosion e : explosions.all()) flames.addAll(e.tiles);
         Set<Position> warning = boss.alive() && boss.stage == Draco.Stage.WARNING ? boss.area : Set.of();
         Set<Position> attack = boss.alive() && boss.stage == Draco.Stage.ACTIVE ? boss.area : Set.of();
@@ -361,9 +362,9 @@ public final class GameEngine {
         }
         List<String> board = new ArrayList<>(); for (char[] row : grid) board.add(new String(row));
         return new GameSnapshot(state, board, view(player),
-                enemyViews, bombs.all().stream().map(b -> new GameSnapshot.BombView(b.position, b.type, b.range, b.armed)).toList(),
+                enemyViews, bombs.all().stream().map(b -> new GameSnapshot.BombView(b.position, b.type, b.range, b.armed, b.id, b.sliding != null)).toList(),
                 flames, warning, attack, score, now, secondsLeft(), message, boss.alive() ? boss.stage.name() : "DEFEATED", boss.pattern, boss.phase(), boss.vulnerable(now),
-                players.stream().map(this::view).toList());
+                players.stream().map(this::view).toList(), terrain);
     }
 
     private GameSnapshot.PlayerView view(Player actor) {

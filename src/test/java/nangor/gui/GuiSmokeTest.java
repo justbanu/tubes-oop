@@ -72,8 +72,32 @@ public final class GuiSmokeTest {
             editor();
             edt(() -> click(window, "Mulai permainan"));
             edt(() -> {
-                if (engine().state() == GameState.PAUSED) click(window, "Lanjut (P)");
+                if (engine().state() == GameState.PAUSED) click(window, "Lanjut");
                 check(engine().snapshot().players().size() == 2, "co-op start");
+                for (int player = 0; player < 2; player++) {
+                    final int number = player + 1;
+                    JButton next = find(window, JButton.class, b -> ("P" + number + " bomb berikutnya").equals(b.getAccessibleContext().getAccessibleName())).get(0);
+                    check(next.getWidth() - next.getInsets().left - next.getInsets().right >= next.getFontMetrics(next.getFont()).stringWidth(">"), "HUD arrow fits button");
+                    next.doClick(); check(engine().snapshot().players().get(player).selected() == BombType.PUMPED, "HUD bomb next");
+                    next.doClick(); check(engine().snapshot().players().get(player).selected() == BombType.NORMAL, "HUD skips locked remote");
+                    JButton previous = find(window, JButton.class, b -> ("P" + number + " bomb sebelumnya").equals(b.getAccessibleContext().getAccessibleName())).get(0);
+                    previous.doClick(); check(engine().snapshot().players().get(player).selected() == BombType.PUMPED, "HUD bomb previous wraps");
+                    next.doClick();
+                }
+                click(window, "Menu");
+                check(engine().state() == GameState.PAUSED && ((JPanel) field("pauseOverlay")).isVisible(), "menu button opens pause overlay");
+                check(!find(window, JButton.class, b -> "P1 bomb berikutnya".equals(b.getAccessibleContext().getAccessibleName())).get(0).isEnabled(), "pause disables HUD bomb selector");
+                check(gameHasNoFooter(), "gameplay has no instruction footer");
+                try {
+                    var snapshotField = SwingRenderer.class.getDeclaredField("snapshot"); snapshotField.setAccessible(true);
+                    Object paused = snapshotField.get(field("arena")); tick(); tick();
+                    check(snapshotField.get(field("arena")) == paused, "paused frames do not allocate/render snapshots");
+                } catch (ReflectiveOperationException e) { throw new AssertionError(e); }
+            });
+            nativePauseRepaint();
+            edt(() -> {
+                click(window, "Lanjut");
+                check(engine().state() == GameState.PLAYING && !((JPanel) field("pauseOverlay")).isVisible(), "resume hides overlay");
                 key(KeyEvent.VK_D, false); key(KeyEvent.VK_UP, false);
             });
             Thread.sleep(350);
@@ -81,6 +105,10 @@ public final class GuiSmokeTest {
                 key(KeyEvent.VK_D, true); key(KeyEvent.VK_UP, true);
                 check(!engine().snapshot().players().get(0).position().equals(new Position(1, 1)), "P1 held movement");
                 check(!engine().snapshot().players().get(1).position().equals(new Position(1, 2)), "P2 simultaneous held movement");
+                check(engine().snapshot().players().get(0).remote(), "P1 collected remote fixture");
+                ((GameController) field("controller")).cycleBomb(0, 1);
+                ((GameController) field("controller")).cycleBomb(0, 1);
+                check(engine().snapshot().players().get(0).selected() == BombType.REMOTE, "HUD can select unlocked remote");
             });
             List<Position> pausedPositions = new ArrayList<>();
             edt(() -> {
@@ -107,16 +135,21 @@ public final class GuiSmokeTest {
                 check(engine().state() == GameState.PAUSED, "pause key auto-repeat ignored"); key(KeyEvent.VK_P, true);
                 capture(window, "coop-paused"); click(window, "Ulangi");
                 check(engine().snapshot().bombs().isEmpty(), "restart button");
-                click(window, "Jeda (P)"); key(KeyEvent.VK_ESCAPE, false); key(KeyEvent.VK_ESCAPE, true);
+                click(window, "Menu"); key(KeyEvent.VK_ESCAPE, false); key(KeyEvent.VK_ESCAPE, true);
                 check(engine().state() == GameState.PLAYING, "Escape resumes");
                 window.setSize(820, 760); window.validate(); capture(window, "coop-minimum");
                 window.setSize(980, 880); window.validate();
             });
-            dialog(() -> click(window, "Cara bermain"), dialog -> click(dialog, "OK"));
-            edt(() -> { check(engine().state() == GameState.PAUSED, "help pauses game"); click(window, "Lanjut (P)"); click(window, "Menu"); });
+            edt(() -> click(window, "Menu"));
+            dialog(() -> click(window, "Cara Bermain"), dialog -> {
+                check(!find(dialog, JLabel.class, label -> "Reinforced".equals(label.getText())).isEmpty(), "help includes arena legend");
+                click(dialog, "OK");
+            });
+            edt(() -> { check(engine().state() == GameState.PAUSED, "help keeps game paused"); click(window, "Lanjut"); click(window, "Menu"); click(window, "Menu Awal"); });
             edt(() -> {
                 click(window, "Dua pemain (co-op)"); click(window, "Mulai permainan");
                 check(engine().snapshot().players().size() == 1, "single-player mode");
+                capture(window, "single-player");
                 AtomicLong clock = new AtomicLong(); GameEngine fixture = new GameEngine(map, new java.util.Random(17), clock::get);
                 fixture.accept(GameCommand.Action.START); setField("engine", fixture); clock.set(300_000_000_000L);
                 tick();
@@ -124,7 +157,7 @@ public final class GuiSmokeTest {
                 capture(window, "lose"); click(window, "Ulangi"); check(engine().state() == GameState.PLAYING, "restart after loss");
                 replayWin(map); capture(window, "win"); click(window, "Ulangi");
                 check(engine().state() == GameState.PLAYING, "restart after campaign win");
-                click(window, "Menu"); click(window, "Kembali");
+                click(window, "Menu"); click(window, "Menu Awal"); click(window, "Kembali");
                 IntroScreen intro = (IntroScreen) field("intro"); check(intro.isShowing(), "menu returns to intro");
                 long now = System.nanoTime(); intro.advance(now); intro.advance(now + 2_000_000_000L);
                 click(window, "Keluar"); check(!window.isDisplayable(), "exit after returning to intro");
@@ -155,7 +188,7 @@ public final class GuiSmokeTest {
             check(fixture.state() == GameState.WIN, "real campaign replay wins in GUI");
             check(fixture.snapshot().player().lives() == 3 && fixture.snapshot().score() == 3260, "campaign replay matches original result");
             setField("engine", fixture); tick();
-            check(find(window, JLabel.class, l -> l.getText() != null && l.getText().startsWith("WIN")).size() == 1, "WIN label");
+            check(((GameplayHud) field("hud")).getAccessibleContext().getAccessibleDescription().startsWith("WIN"), "WIN HUD status");
         } catch (java.io.IOException e) { throw new java.io.UncheckedIOException(e); }
     }
     private static void editor() throws Exception {
@@ -168,7 +201,9 @@ public final class GuiSmokeTest {
             JButton tile = find(editor, JButton.class, b -> b.getAccessibleContext().getAccessibleName().startsWith("Kolom 4, baris 2:")).get(0);
             tile.doClick(); click(editor, "Urungkan");
             check(tile.getAccessibleContext().getAccessibleName().endsWith("Jalan"), "editor undo");
-            check(tile.getIcon() != null, "editor displays supplied PNG"); click(editor, "Validasi");
+            check(tile.getIcon() != null && !(tile.getIcon() instanceof javax.swing.ImageIcon), "editor displays procedural tile");
+            check(!tile.getAccessibleContext().getAccessibleName().isEmpty(), "procedural tile keeps accessible name");
+            click(editor, "Validasi");
         });
         Path saved = Path.of("build/gui/editor-roundtrip.map").toAbsolutePath(); Files.deleteIfExists(saved);
         SwingUtilities.invokeLater(() -> click(editor, "Simpan map"));
@@ -231,6 +266,52 @@ public final class GuiSmokeTest {
     private static void key(int code, boolean released) {
         JPanel panel = (JPanel) field("game"); Object name = panel.getInputMap(JPanel.WHEN_IN_FOCUSED_WINDOW).get(KeyStroke.getKeyStroke(code, 0, released));
         panel.getActionMap().get(name).actionPerformed(new ActionEvent(panel, ActionEvent.ACTION_PERFORMED, name.toString()));
+    }
+    private static void nativePauseRepaint() throws Exception {
+        java.awt.Rectangle[] area = new java.awt.Rectangle[1];
+        BufferedImage[] expected = new BufferedImage[1];
+        edt(() -> {
+            ((javax.swing.Timer) field("timer")).stop();
+            window.toFront(); window.validate();
+        });
+        java.awt.Robot robot = new java.awt.Robot(); robot.waitForIdle();
+        edt(() -> {
+            JButton resume = (JButton) field("resume");
+            var location = resume.getLocationOnScreen();
+            area[0] = new java.awt.Rectangle(location.x, location.y, resume.getWidth(), resume.getHeight());
+        });
+        for (int attempt = 0; attempt < 3; attempt++) {
+            edt(() -> ((SwingRenderer) field("arena")).repaint());
+            robot.waitForIdle(); Thread.sleep(100);
+            edt(() -> {
+                JButton resume = (JButton) field("resume");
+                check(engine().state() == GameState.PAUSED && resume.isEnabled(), "native repaint fixture stays paused");
+                var location = resume.getLocationOnScreen();
+                area[0] = new java.awt.Rectangle(location.x, location.y, resume.getWidth(), resume.getHeight());
+                expected[0] = new BufferedImage(resume.getWidth(), resume.getHeight(), BufferedImage.TYPE_INT_RGB);
+                var graphics = expected[0].createGraphics(); resume.printAll(graphics); graphics.dispose();
+            });
+            BufferedImage actual = robot.createScreenCapture(area[0]);
+            ImageIO.write(actual, "png", Path.of("build/gui/pause-native-button.png").toFile());
+            ImageIO.write(expected[0], "png", Path.of("build/gui/pause-expected-button.png").toFile());
+            int textPixels = 0, visiblePixels = 0;
+            for (int y = actual.getHeight() / 4; y < actual.getHeight() * 3 / 4; y++)
+                for (int x = actual.getWidth() / 5; x < actual.getWidth() * 4 / 5; x++) {
+                    var reference = new java.awt.Color(expected[0].getRGB(x, y));
+                    if (reference.getRed() < 220 || reference.getGreen() < 210 || reference.getBlue() < 180) continue;
+                    textPixels++;
+                    var pixel = new java.awt.Color(actual.getRGB(x, y));
+                    if (pixel.getRed() >= 210 && pixel.getGreen() >= 200 && pixel.getBlue() >= 170) visiblePixels++;
+                }
+            // Screen antialiasing differs from BufferedImage; a missing overlay has no caption pixels.
+            check(textPixels > 30 && visiblePixels > textPixels * 0.5,
+                    "native pause caption remains visible after arena repaint: " + visiblePixels + "/" + textPixels);
+        }
+        edt(() -> ((javax.swing.Timer) field("timer")).start());
+    }
+    private static boolean gameHasNoFooter() {
+        JPanel game = (JPanel) field("game");
+        return ((java.awt.BorderLayout) game.getLayout()).getLayoutComponent(java.awt.BorderLayout.SOUTH) == null;
     }
     private static void tick() {
         javax.swing.Timer timer = (javax.swing.Timer) field("timer");

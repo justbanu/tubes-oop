@@ -23,10 +23,23 @@ java -jar build/nangor-blast.jar --gui --map custom-garden.map
 
 JAR menyertakan konfigurasi bawaan. `--config DIR` memuat `green-garden.map` dan `green-garden.properties` dari direktori tersebut; file yang hilang/invalid menghasilkan pesan kesalahan dan exit code 1. Jangan mengubah susunan map yang dikumpulkan.
 
-GUI memakai 31 PNG dari `assets/`: dua aset intro, background/logo/papan pengaturan/checkbox menu, sprite arena/karakter/bomb,
-efek ledakan/serangan/shield, serta lima power-up. Map Maker dan legenda memakai aset yang sama.
+Intro/menu tetap memakai PNG dari `assets/`, termasuk background, logo, tombol kayu, dan checkbox.
+Gameplay memakai gambar prosedural Java2D di `Sprites`, HUD di `GameplayHud`, serta interpolasi dan partikel
+di `SwingRenderer`. Visual ini diadaptasi dari `justbanu/ngnorblast` commit `0018189`.
+Map Maker dan legenda di Cara Bermain memakai gambar prosedural yang sama dengan arena.
+HUD ringkas menampilkan P1 di kiri, timer di tengah, dan P2 di kanan saat co-op. Tombol `<`/`>`
+memilih bomb pemain dan melewati Remote yang belum terbuka; shortcut keyboard tetap tersedia.
+Tombol Menu atau P/Escape menjeda permainan dan membuka panel tengah di atas arena redup:
+Lanjut, Ulangi, Cara Bermain, Menu Awal. Petunjuk dan legenda berada di Cara Bermain, tanpa footer arena.
+Panel jeda memakai `menu-settings-panel.png`, tombol normal `intro-button.png`, dan hover/fokus
+`menu-button-hover.png`. Teks tetap Pixelify Sans; tidak perlu PNG tambahan.
+Lantai, dinding, dan peti dicache sebagai satu gambar mengikuti resolusi tampilan/HiDPI;
+cache dibangun ulang saat terrain atau ukuran berubah. Objek beranimasi tetap digambar terpisah.
+HUD memperbarui nilai yang berubah saja; frame PAUSED/WIN/LOSE tidak membuat snapshot/render berulang.
+Burst dekoratif muncul di pusat bomb (16 partikel), dengan batas 400 partikel; seluruh tile api tetap aktif.
+Engine, input, dan View tetap di Swing EDT. Ini pengurangan pekerjaan render, bukan klaim peningkatan FPS.
 PNG ikut disertakan dalam JAR oleh Makefile dan konfigurasi resource Maven.
-Untuk mengganti desain, timpa PNG dengan nama yang sama, jalankan `make build`, lalu tutup dan buka
+Untuk mengganti desain intro/menu, timpa PNG dengan nama yang sama, jalankan `make build`, lalu tutup dan buka
 kembali game. Aset dimuat dari JAR, bukan dari working directory saat runtime.
 Ruang transparan dipangkas dalam memori dan sprite disimpan pada ukuran maksimal 256 px;
 file PNG asli tidak diubah. Gambar yang hilang/rusak menghasilkan pesan kesalahan saat startup GUI.
@@ -119,7 +132,7 @@ GUI menggunakan MVC dengan pembagian berikut:
 | Lapisan | Kelas | Tanggung jawab |
 |---|---|---|
 | Model | `GameEngine`, kelas domain di `core`, `MapDraft` | State dan aturan game; isi map, undo, validasi, serta penyimpanan map |
-| View | `GameWindow`, `SwingRenderer`, `MapEditor`, `IntroScreen`, `MenuTransition` | Komponen Swing, PNG, HUD dari snapshot, animasi, dan dialog |
+| View | `GameWindow`, `SwingRenderer`, `GameplayHud`, `Sprites`, `Particles`, `MapEditor`, `IntroScreen`, `MenuTransition` | Komponen Swing, PNG intro/menu, arena/editor Java2D, HUD dari snapshot, animasi, dan dialog |
 | Controller | `GameController`, `MapEditorController` | Input keyboard/tombol, timer GUI, command engine, navigasi, serta alur edit/simpan/muat |
 
 Tombol dan binding keyboard meneruskan aksi ke controller. `GameController` menjalankan
@@ -198,7 +211,7 @@ Folder awal tidak memiliki `.git`. Tidak ada commit, push, undangan asisten, pub
 - Pengujian campaign memakai satu seed yang direproduksi, bukan penelusuran seluruh kombinasi random atau uji kenyamanan oleh manusia.
 - Identitas, kontribusi nyata anggota, riwayat pengembangan kelompok, dokumentasi asistensi, dan repository/release pengumpulan belum tersedia.
 - GUI memerlukan desktop grafis dan Java dengan modul java.desktop; runtime tidak memakai dependency eksternal.
-- Sprite saat ini berupa gambar diam; animasi frame tidak disertakan pada PNG yang tersedia.
+- Gameplay memakai interpolasi posisi dan animasi prosedural; collision tetap mengikuti posisi tile engine.
 - Map Maker memvalidasi keterjangkauan, bukan membuktikan kemenangan dalam 300 detik. Rute enemy dan arena Draco dibuat otomatis. Undo menyimpan 100 edit terakhir.
 - PDF buklet/diagram lokal yang dibuat sebelum branch bonus belum diregenerasi; dokumentasi bonus terbaru ada di BONUSES.md.
 - Uji co-op memakai clock/fixture dan callback GUI; kenyamanan dua pemain manusia serta keyboard ghosting belum diuji.

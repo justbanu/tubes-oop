@@ -42,7 +42,7 @@ public final class TerminalRendererTest {
                 player.remote(), false, 0);
         GameSnapshot win = new GameSnapshot(GameState.WIN, wonBoard, winner, List.of(),
                 List.of(), Set.of(), Set.of(), Set.of(), 3260, 103_600, 196,
-                "Green Garden berhasil diselamatkan!", "DEFEATED", null, 2, false, List.of(winner));
+                "Green Garden berhasil diselamatkan!", "DEFEATED", null, 2, false, List.of(winner), wonBoard);
         screens.put(GameState.WIN, TerminalRenderer.text(win));
 
         for (var screen : screens.entrySet()) {

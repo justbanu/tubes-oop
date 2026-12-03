@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.function.Consumer;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
+import javax.swing.Icon;
 import javax.swing.JComboBox;
 import javax.swing.JDialog;
 import javax.swing.JFileChooser;
@@ -43,7 +44,7 @@ public final class MapEditor extends JDialog {
             @Override public java.awt.Component getListCellRendererComponent(javax.swing.JList<?> list, Object value,
                     int index, boolean selected, boolean focus) {
                 JLabel label = (JLabel) super.getListCellRendererComponent(list, value, index, selected, focus);
-                if (value instanceof String text) label.setIcon(GameAssets.tileIcon(text.charAt(0), 24));
+                if (value instanceof String text) label.setIcon(tileIcon(text.charAt(0), 24, 0, 0));
                 return label;
             }
         });
@@ -84,13 +85,28 @@ public final class MapEditor extends JDialog {
     void render(List<String> rows, boolean canUndo, boolean dirty) {
         for (int y = 0; y < tiles.length; y++) for (int x = 0; x < tiles[y].length; x++) {
             char tile = rows.get(y).charAt(x); JButton button = tiles[y][x];
-            button.setText(""); button.setIcon(GameAssets.tileIcon(tile, 34));
+            button.setText(""); button.setIcon(tileIcon(tile, 34, x, y));
             button.setDisabledIcon(button.getIcon()); button.setBackground(GameTheme.PAPER);
             String name = "Kolom " + (x + 1) + ", baris " + (y + 1) + ": " + SwingRenderer.tileName(tile);
             button.setToolTipText(name); button.getAccessibleContext().setAccessibleName(name);
         }
         undo.setEnabled(canUndo);
         status.setText(dirty ? "Ada perubahan map yang belum disimpan." : "Map belum diubah.");
+    }
+    static Icon tileIcon(char tile, int size, int column, int row) {
+        return new Icon() {
+            @Override public int getIconWidth() { return size; }
+            @Override public int getIconHeight() { return size; }
+            @Override public void paintIcon(java.awt.Component component, java.awt.Graphics graphics, int x, int y) {
+                var g = (java.awt.Graphics2D) graphics.create();
+                try {
+                    g.translate(x, y); g.clipRect(0, 0, size, size); g.scale(size / 56.0, size / 56.0);
+                    g.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING, java.awt.RenderingHints.VALUE_ANTIALIAS_ON);
+                    SwingRenderer.tile(g, '.', 56, column, row, 0, false);
+                    if (tile != '.') SwingRenderer.tile(g, tile, 56, column, row, 0, false);
+                } finally { g.dispose(); }
+            }
+        };
     }
     Path chooseSave() {
         JFileChooser chooser = new JFileChooser(); chooser.setSelectedFile(new java.io.File("custom-garden.map"));

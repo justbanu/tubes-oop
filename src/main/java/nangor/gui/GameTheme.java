@@ -20,8 +20,9 @@ final class GameTheme {
             @Override protected void paintComponent(Graphics graphics) {
                 Graphics2D g = (Graphics2D) graphics.create();
                 try {
-                    int offset = getModel().isPressed() ? 2 : 0;
-                    boolean highlight = hasFocus() || getModel().isRollover();
+                    int offset = isEnabled() && getModel().isPressed() ? 2 : 0;
+                    boolean highlight = isEnabled() && (hasFocus() || getModel().isRollover());
+                    if (!isEnabled()) g.setComposite(java.awt.AlphaComposite.SrcOver.derive(0.45f));
                     GameAssets.draw(g, highlight ? "menu-button-hover" : "intro-button", 0, offset, getWidth(), getHeight() - 4);
                     g.setFont(getFont()); g.setColor(highlight ? Color.WHITE : getForeground());
                     int width = g.getFontMetrics().stringWidth(getText());

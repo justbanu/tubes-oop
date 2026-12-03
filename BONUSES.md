@@ -8,7 +8,10 @@ Map asli dan konfigurasi bawaan tetap tersedia. Pilih `Map asli` di menu untuk k
 
 `gui/GameWindow.java` menyediakan menu, pilihan satu pemain/co-op, pilihan Bomb Kick, cara bermain,
 HUD kedua pemain, status Draco, pause/resume, restart, menu, serta skor akhir WIN/LOSE.
-`gui/SwingRenderer.java` menggambar arena dengan Java2D dan PNG di folder `assets`.
+`gui/SwingRenderer.java` menggambar arena dengan `Sprites` prosedural Java2D; `GameplayHud` menampilkan status.
+Sprites, palet gameplay, dan partikel diadaptasi dari `justbanu/ngnorblast` commit `0018189`.
+Interpolasi dan efek tinggal di View, memakai timer controller yang sudah ada, membeku saat pause,
+dan dibersihkan saat start/restart. Engine tetap menentukan posisi tile, collision, fuse, dan damage.
 Karakter, block, bomb, item, warning, dan attack dibedakan melalui bentuk sprite; pemain memiliki nomor 1/2.
 Legenda grafis, label HUD, nama sel editor, dan petunjuk menjelaskan objek tanpa mengandalkan warna.
 GUI memakai MVC: `GameController` memiliki engine, timer, status tombol ditekan/dilepas,
@@ -18,7 +21,19 @@ Semua perubahan engine terjadi pada Swing EDT; controller menjalankan `pulse()` 
 snapshot immutable ke View. Kehilangan fokus atau membuka petunjuk menjeda permainan.
 
 `gui/GameAssets.java` memuat 31 gambar dari resource JAR. Background dan logo dipakai pada menu;
-arena, Map Maker, HUD, legenda, dan petunjuk menggunakan sprite yang sama.
+Arena, HUD, legenda Cara Bermain, serta grid/palet Map Maker memakai gambar prosedural.
+HUD menyediakan potret/nyawa/selector bomb per pemain dan timer tengah, dengan Pixelify Sans.
+Tombol Menu atau P/Escape membuka panel jeda di arena yang diredupkan; Lanjut, Ulangi,
+Cara Bermain, dan Menu Awal menggantikan kontrol footer. Selector bomb berada di controller,
+melewati Remote terkunci, serta dinonaktifkan saat pause atau pemain habis nyawa.
+Panel/tombol jeda memakai ulang PNG menu-settings-panel, intro-button, dan menu-button-hover;
+caption tetap teks Swing, tombol disabled diredupkan dan tidak dapat diklik.
+Renderer menyimpan cache BufferedImage lantai/dinding/peti sesuai ukuran/HiDPI dan terrain;
+rune/exit/item/entitas tetap beranimasi. HUD menyimpan border/ikon dan memperbarui nilai terlihat
+yang berubah saja (timer/cooldown per detik). Controller melewati snapshot/render berulang ketika
+PAUSED/WIN/LOSE, tetapi tetap memproses transisi intro/menu dan command. Tidak ada thread baru.
+Partikel dekoratif ledakan dipusatkan pada bomb, 16 per burst dengan batas 400;
+luas ledakan dan damage engine tidak berubah.
 Gambar dengan alpha dipangkas ke batas konten dalam memori. Cache menyimpan sprite maksimal 256 px,
 logo/tombol intro/aset menu maksimal 1000 px, dan background maksimal 1920 px. Skala pixel art menggunakan nearest-neighbor.
 PNG asli tidak ditimpa. Semua aset wajib tersedia; startup GUI melaporkan aset yang gagal dimuat.
@@ -80,7 +95,8 @@ GuiRenderTest memeriksa kontras normal/hover serta area teks pada papan pengatur
 | Jeda / lanjut | P atau Escape | P atau Escape |
 
 Gerak memakai status tombol ditekan/dilepas per pemain, sehingga dua arah dari dua pemain bisa
-diproses dalam frame yang sama. Pause, restart, dan petunjuk mengembalikan fokus ke arena.
+diproses dalam frame yang sama. Menu jeda memfokuskan Lanjut; setelah resume/restart fokus kembali
+ke arena. Menutup petunjuk mempertahankan pause dan mengembalikan fokus ke panel jeda.
 Tab tetap dapat dipakai untuk mengakses kontrol native; pada tombol yang sedang fokus, Spasi
 menjalankan tombol tersebut. Klik atau Tab kembali ke arena untuk memakai Spasi sebagai aksi bomb.
 
@@ -164,8 +180,9 @@ Implementasi memakai clock simulasi yang sama pada `Player` dan command `SHIELD`
 ## Verifikasi
 
 - `make test`: RulesTest, IntegrationTest, TerminalRendererTest, CampaignTest, BonusTest, GuiRenderTest.
-- GuiRenderTest memverifikasi semua 31 PNG berasal dari JAR, cache, orientasi ledakan, efek/shield,
-  kontras teks UI, serta render pada tiga ukuran. Fixture efek dan galeri aset ditulis ke `build/gui/`.
+- GuiRenderTest memverifikasi semua 31 PNG berasal dari JAR, cache, efek/shield prosedural,
+  interpolasi/pause/reset, pemisahan terrain, identitas bomb, snapshot immutable, kontras teks UI,
+  serta render pada tiga ukuran. Fixture efek, HUD, dan galeri aset ditulis ke `build/gui/`.
 - IntroScreenTest memakai waktu deterministik untuk memeriksa layar hitam, fade background/tombol,
   penolakan klik awal, kontras teks pada PNG, klik menuju menu, dan resize pada tiga ukuran.
 - `make gui-smoke`: menjalankan tes di atas lalu membuka jendela native untuk menu, editor, dialog simpan/muat,

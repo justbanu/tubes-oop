@@ -22,6 +22,8 @@ public final class GameController {
     private MapDefinition map;
     private final long seed;
     private GameEngine engine;
+    private GameEngine displayedEngine;
+    private GameState displayedState;
     private final Set<Integer> held = new HashSet<>();
     private final Set<Integer> pressed = new HashSet<>();
     private final Timer timer;
@@ -53,6 +55,16 @@ public final class GameController {
 
     void resetMap() { map = original; view.setMapName("Map: Green Garden asli"); }
 
+    void cycleBomb(int player, int delta) {
+        if (engine == null || engine.state() != GameState.PLAYING) return;
+        var players = engine.snapshot().players();
+        if (player < 0 || player >= players.size() || players.get(player).lives() <= 0) return;
+        var actor = players.get(player); BombType[] types = BombType.values();
+        int next = Math.floorMod(actor.selected().ordinal() + delta, types.length);
+        if (types[next] == BombType.REMOTE && !actor.remote()) next = Math.floorMod(next + delta, types.length);
+        command(new GameCommand.ForPlayer(player, new GameCommand.Select(types[next])));
+    }
+
     void startGame() {
         clearInput(); engine = new GameEngine(map, new Random(seed), System::nanoTime);
         try {
@@ -72,7 +84,12 @@ public final class GameController {
         view.showMenu();
     }
 
-    void restart() { held.clear(); command(GameCommand.Action.RESTART); }
+    void restart() {
+        held.clear();
+        if (engine != null && (engine.state() == GameState.PAUSED || engine.state() == GameState.WIN || engine.state() == GameState.LOSE))
+            view.resetGameplayAnimation();
+        command(GameCommand.Action.RESTART);
+    }
 
     void help() {
         held.clear();
@@ -84,18 +101,23 @@ public final class GameController {
         if (engine == null) return;
         engine.pulse(); engine.accept(command);
         if (engine.state() != GameState.PLAYING) held.clear();
-        view.render(engine.snapshot());
+        renderEngine();
     }
 
     void frame() {
         if (view.advanceAnimations(System.nanoTime())) return;
         if (engine == null || engine.state() == GameState.MENU) return;
+        if (engine.state() != GameState.PLAYING && engine == displayedEngine && engine.state() == displayedState) return;
         engine.pulse();
         if (engine.state() == GameState.PLAYING) {
             moveHeld(0, new int[]{KeyEvent.VK_W, KeyEvent.VK_D, KeyEvent.VK_S, KeyEvent.VK_A});
             if (engine.cooperative()) moveHeld(1, new int[]{KeyEvent.VK_UP, KeyEvent.VK_RIGHT, KeyEvent.VK_DOWN, KeyEvent.VK_LEFT});
         }
-        view.render(engine.snapshot());
+        renderEngine();
+    }
+
+    private void renderEngine() {
+        view.render(engine.snapshot()); displayedEngine = engine; displayedState = engine.state();
     }
 
     private void moveHeld(int player, int[] keys) {
